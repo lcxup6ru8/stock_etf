@@ -1,0 +1,3626 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ETF清單管理</title>
+
+  <!-- Google Fonts：Noto Sans TC + Inter + JetBrains Mono（附完整系統字型備援） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              'Inter',
+              'Noto Sans TC',
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"Segoe UI"',
+              '"Microsoft JhengHei"',
+              'sans-serif'
+            ],
+            mono: [
+              'JetBrains Mono',
+              'Inter',
+              'ui-monospace',
+              'SFMono-Regular',
+              'Menlo',
+              'Monaco',
+              'Consolas',
+              'monospace'
+            ]
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 全域盒模型與防水平溢位，確保 375px ~ 400px 行動裝置零左右捲動 */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #F5F7FA;
+      color: #1E293B;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 金融數值等寬對齊 */
+    .num-mono {
+      font-family: 'JetBrains Mono', 'Inter', 'Noto Sans TC', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 確保輸入框在 iOS 上 >= 16px 不觸發自動放大 */
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .animate-sync-dot {
+      animation: pulseDot 1.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F5F7FA] text-[#1E293B] antialiased">
+
+  <!-- ============================================================ -->
+  <!-- 固定頂部導覽列：品牌名稱 + 即時雲端同步狀態膠囊 + 三大頁籤 -->
+  <!-- ============================================================ -->
+  <header class="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-[0_1px_4px_rgba(15,23,42,0.04)]">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 pt-2.5 pb-0">
+      <div class="flex items-center justify-between gap-2 pb-2.5">
+        <!-- 左側品牌標題 -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M17 7h4v4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B] tracking-tight truncate">ETF清單管理</h1>
+          </div>
+        </div>
+
+        <!-- 右側即時雲端同步狀態膠囊（點擊立即同步或前往設定） -->
+        <button
+          type="button"
+          id="sync-status-pill"
+          onclick="handleSyncPillClick()"
+          title="點擊立即同步或前往 Google 試算表設定"
+          class="min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-semibold text-slate-600 flex items-center gap-1.5 shrink-0 transition-all active:scale-95"
+        >
+          <span id="sync-pill-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="sync-pill-text" class="truncate">本機模式</span>
+        </button>
+      </div>
+
+      <!-- 記憶體降級模式溫和提示條（僅在無法使用 localStorage 時出現） -->
+      <div id="memory-mode-banner" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between gap-2">
+        <span>目前瀏覽器限制本機儲存，已切換為記憶體模式；建議開啟雲端同步或匯出 JSON。</span>
+      </div>
+
+      <!-- 三大主功能頁籤 -->
+      <nav class="grid grid-cols-3 gap-1 -mx-1" role="tablist" aria-label="主要功能分頁">
+        <button
+          type="button"
+          id="tab-btn-holdings"
+          role="tab"
+          aria-selected="true"
+          onclick="switchTab('holdings')"
+          class="min-h-[44px] px-1 py-2 text-[13px] sm:text-sm font-bold border-b-2 border-[#2563EB] text-[#2563EB] transition-colors text-center leading-tight break-words"
+        >
+          持有ETF與流動資金
+        </button>
+        <button
+          type="button"
+          id="tab-btn-cash"
+          role="tab"
+          aria-selected="false"
+          onclick="switchTab('cash')"
+          class="min-h-[44px] px-1 py-2 text-[13px] sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-[#1E293B] transition-colors text-center leading-tight break-words"
+        >
+          流動資金歷史
+        </button>
+        <button
+          type="button"
+          id="tab-btn-backup"
+          role="tab"
+          aria-selected="false"
+          onclick="switchTab('backup')"
+          class="min-h-[44px] px-1 py-2 text-[13px] sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-[#1E293B] transition-colors text-center leading-tight break-words"
+        >
+          資料備份與同步
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============================================================ -->
+  <!-- 主內容區 -->
+  <!-- ============================================================ -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 pb-24 w-full">
+
+    <!-- ============================================================ -->
+    <!-- 分頁 1：持有ETF與流動資金 -->
+    <!-- ============================================================ -->
+    <section id="tab-holdings" class="space-y-4 animate-fade-up">
+
+      <!-- 1. 總覽儀表板：總資產卡片 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-500">總資產淨值（股票市值 ＋ 流動資金）</p>
+            <p id="summary-net-worth" class="text-2xl sm:text-3xl font-bold text-[#1E293B] num-mono tracking-tight mt-0.5 break-all">NT$0</p>
+          </div>
+          <div class="rounded-xl bg-blue-50/80 border border-blue-100 px-3 py-2 text-left sm:text-right shrink-0">
+            <p class="text-[11px] font-medium text-[#2563EB]">目前流動資金總額</p>
+            <p id="summary-cash" class="text-base sm:text-lg font-bold text-[#1E293B] num-mono mt-0.5">NT$0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-3.5">
+          <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 min-w-0">
+            <p class="text-xs text-slate-500">全部股票總市值</p>
+            <p id="summary-total-mv" class="text-base sm:text-lg font-bold text-[#1E293B] num-mono mt-0.5 truncate">NT$0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 min-w-0">
+            <p class="text-xs text-slate-500">全部股票總成本</p>
+            <p id="summary-total-cost" class="text-base sm:text-lg font-bold text-slate-700 num-mono mt-0.5 truncate">NT$0</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 rounded-xl bg-slate-50 border border-slate-100 p-3 min-w-0">
+            <p class="text-xs text-slate-500">總未實現損益</p>
+            <div class="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5">
+              <span id="summary-total-pl" class="text-base sm:text-lg font-bold num-mono">NT$0</span>
+              <span id="summary-total-pl-pct" class="text-xs font-semibold px-1.5 py-0.5 rounded-md num-mono">0.00%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 市值型 vs 配息型配置比例卡片 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-base font-bold text-[#1E293B]">配置比例（配息型 vs 市值型）</h2>
+          <span class="text-xs text-slate-500 shrink-0">依總股票市值計算</span>
+        </div>
+
+        <!-- 視覺化雙色比例長條圖 -->
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex mb-3.5 shadow-inner">
+          <div id="ratio-bar-dividend" class="h-full bg-[#059669] transition-all duration-300" style="width: 50%"></div>
+          <div id="ratio-bar-market" class="h-full bg-[#4F46E5] transition-all duration-300" style="width: 50%"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 配息型卡片 -->
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#059669] shrink-0"></span>
+                <span class="text-sm font-bold text-emerald-900">配息型</span>
+                <span id="ratio-dividend-count" class="text-xs font-semibold text-[#059669] bg-emerald-100 px-1.5 py-0.5 rounded-md">0 檔</span>
+              </div>
+              <span id="ratio-dividend-pct" class="text-lg font-bold text-[#059669] num-mono">0.0%</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600 num-mono">
+              <span class="truncate">市值：<strong id="ratio-dividend-mv" class="text-[#1E293B]">NT$0</strong></span>
+              <span class="truncate">成本：<strong id="ratio-dividend-cost" class="text-slate-700">NT$0</strong></span>
+            </div>
+          </div>
+
+          <!-- 市值型卡片 -->
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-200/70 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#4F46E5] shrink-0"></span>
+                <span class="text-sm font-bold text-indigo-950">市值型</span>
+                <span id="ratio-market-count" class="text-xs font-semibold text-[#4F46E5] bg-indigo-100 px-1.5 py-0.5 rounded-md">0 檔</span>
+              </div>
+              <span id="ratio-market-pct" class="text-lg font-bold text-[#4F46E5] num-mono">0.0%</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600 num-mono">
+              <span class="truncate">市值：<strong id="ratio-market-mv" class="text-[#1E293B]">NT$0</strong></span>
+              <span class="truncate">成本：<strong id="ratio-market-cost" class="text-slate-700">NT$0</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 醒目按鈕：前往／展開第二區塊（新增持股 / 上傳買入紀錄） -->
+      <div>
+        <button
+          type="button"
+          onclick="openAddHoldingPanel()"
+          class="w-full min-h-[48px] rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] active:scale-[0.99] text-white font-semibold text-base px-4 py-3 shadow-sm transition-all flex items-center justify-center gap-2"
+        >
+          <span class="text-lg leading-none">＋</span>
+          <span>新增持股 / 上傳買入紀錄</span>
+        </button>
+      </div>
+
+      <!-- 3. ETF 持股清單卡片區 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h2 class="text-base font-bold text-[#1E293B]">目前持有 ETF 清單</h2>
+          <!-- 篩選切換 -->
+          <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+            <button
+              type="button"
+              id="filter-all"
+              onclick="setHoldingsFilter('all')"
+              class="min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-[#2563EB] shadow-sm transition-all"
+            >全部</button>
+            <button
+              type="button"
+              id="filter-dividend"
+              onclick="setHoldingsFilter('dividend')"
+              class="min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-[#1E293B] transition-all"
+            >配息型</button>
+            <button
+              type="button"
+              id="filter-market"
+              onclick="setHoldingsFilter('market')"
+              class="min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-[#1E293B] transition-all"
+            >市值型</button>
+          </div>
+        </div>
+
+        <div id="holdings-list" class="space-y-3"></div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 第二區塊：新增持股 / 上傳買入紀錄（手動 & 截圖多筆辨識） -->
+      <!-- ============================================================ -->
+      <div id="add-holding-section" class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border-2 border-blue-200">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-bold text-[#1E293B]">新增持股 / 上傳買入紀錄</h2>
+            <p class="text-xs text-slate-500 mt-0.5">送出後自動更新持股、扣除流動資金（金額＋手續費）、寫入流水帳並背景雲端同步</p>
+          </div>
+          <button
+            type="button"
+            id="toggle-upload-panel-btn"
+            onclick="toggleUploadPanel()"
+            class="min-h-[44px] px-3 py-2 text-sm font-semibold text-slate-600 hover:text-[#1E293B] bg-slate-100 hover:bg-slate-200 rounded-xl shrink-0 transition-colors"
+          >
+            收合
+          </button>
+        </div>
+
+        <div id="upload-panel-body" class="space-y-4">
+          <!-- 模式切換 -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              id="mode-btn-manual"
+              onclick="switchUploadMode('manual')"
+              class="min-h-[44px] rounded-lg text-sm sm:text-base font-semibold bg-white text-[#2563EB] shadow-sm transition-all px-2"
+            >
+              手動新增模式
+            </button>
+            <button
+              type="button"
+              id="mode-btn-ocr"
+              onclick="switchUploadMode('ocr')"
+              class="min-h-[44px] rounded-lg text-sm sm:text-base font-medium text-slate-600 hover:text-[#1E293B] transition-all px-2"
+            >
+              截圖辨識（支援多筆）
+            </button>
+          </div>
+
+          <!-- (A) 手動新增模式 -->
+          <div id="panel-manual" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="m-code" class="block text-sm font-semibold text-slate-700 mb-1">股票代號 <span class="text-[#DC2626]">*</span></label>
+                <input
+                  id="m-code"
+                  type="text"
+                  placeholder="例如：00919、0050、00981A"
+                  oninput="handleManualCodeInput(this.value)"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none uppercase"
+                />
+              </div>
+              <div>
+                <label for="m-name" class="block text-sm font-semibold text-slate-700 mb-1">股票名稱（自動帶入可改）</label>
+                <input
+                  id="m-name"
+                  type="text"
+                  placeholder="輸入常見代號自動帶出"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="m-shares" class="block text-sm font-semibold text-slate-700 mb-1">股數 <span class="text-[#DC2626]">*</span></label>
+                <input
+                  id="m-shares"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="例如：1000"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none num-mono"
+                />
+              </div>
+              <div>
+                <label for="m-amount" class="block text-sm font-semibold text-slate-700 mb-1">金額（成交金額 NT$） <span class="text-[#DC2626]">*</span></label>
+                <input
+                  id="m-amount"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="例如：29000"
+                  oninput="handleManualAmountInput(this.value)"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none num-mono"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label for="m-fee" class="text-sm font-semibold text-slate-700">手續費（NT$）</label>
+                  <button
+                    type="button"
+                    onclick="estimateManualFee(true)"
+                    class="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-lg transition-colors"
+                  >
+                    重算 0.1425%
+                  </button>
+                </div>
+                <input
+                  id="m-fee"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  value="0"
+                  placeholder="依成交金額自動估算"
+                  oninput="markManualFeeDirty()"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none num-mono"
+                />
+              </div>
+              <div>
+                <label for="m-date" class="block text-sm font-semibold text-slate-700 mb-1">日期 <span class="text-[#DC2626]">*</span></label>
+                <input
+                  id="m-date"
+                  type="date"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="m-category" class="block text-sm font-semibold text-slate-700 mb-1">種類（手動選擇） <span class="text-[#DC2626]">*</span></label>
+                <select
+                  id="m-category"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+                >
+                  <option value="dividend">配息型</option>
+                  <option value="market">市值型</option>
+                </select>
+                <p id="m-category-hint" class="text-xs text-slate-500 mt-1 hidden"></p>
+              </div>
+              <div>
+                <label for="m-div-months" class="block text-sm font-semibold text-slate-700 mb-1">配息月份（留空顯示無配息）</label>
+                <input
+                  id="m-div-months"
+                  type="text"
+                  placeholder="例如：3、6、9、12月"
+                  class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onclick="submitManualHolding()"
+                class="flex-1 min-h-[48px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+              >
+                確認買入並更新持股
+              </button>
+              <button
+                type="button"
+                onclick="addManualToBatch()"
+                class="min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-[#1E293B] font-semibold text-base px-4 py-2.5 transition-colors"
+              >
+                ＋ 加入多筆核對清單
+              </button>
+            </div>
+          </div>
+
+          <!-- (B) 截圖辨識模式（支援多筆） -->
+          <div id="panel-ocr" class="hidden space-y-3.5">
+            <div class="rounded-xl bg-slate-50 border-2 border-dashed border-slate-300 hover:border-blue-400 transition-colors p-4 text-center">
+              <label for="ocr-file-input" class="cursor-pointer block">
+                <div class="w-12 h-12 mx-auto rounded-full bg-blue-100 text-[#2563EB] flex items-center justify-center mb-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <p class="text-base font-bold text-[#1E293B]">點此上傳券商交易／庫存截圖</p>
+                <p class="text-xs text-slate-500 mt-1">支援單張圖片內含多筆購買紀錄，使用瀏覽器端免費 Tesseract.js 辨識（無須金鑰）</p>
+              </label>
+              <input
+                id="ocr-file-input"
+                type="file"
+                accept="image/*"
+                onchange="handleImageSelected(event)"
+                class="hidden"
+              />
+            </div>
+
+            <!-- 測試體驗用按鈕：載入範例辨識結果 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50/70 border border-blue-100 px-3.5 py-2.5">
+              <span class="text-xs text-slate-600">想先測試多筆截圖匯入流程？</span>
+              <button
+                type="button"
+                onclick="loadSampleOcrRecords()"
+                class="min-h-[38px] px-3 py-1.5 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-[#2563EB] text-xs font-semibold transition-colors"
+              >
+                載入範例辨識結果
+              </button>
+            </div>
+
+            <!-- 截圖預覽與執行辨識 -->
+            <div id="ocr-preview-wrap" class="hidden space-y-3">
+              <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-900/5">
+                <img id="ocr-preview-img" src="" alt="截圖預覽" class="w-full max-h-72 object-contain mx-auto block" />
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  id="ocr-start-btn"
+                  onclick="runScreenshotOCR()"
+                  class="flex-1 min-h-[46px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+                >
+                  開始 OCR 辨識並自動帶入欄位
+                </button>
+                <button
+                  type="button"
+                  onclick="clearOcrImage()"
+                  class="min-h-[46px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-base px-4 py-2.5 transition-colors"
+                >
+                  清除圖片
+                </button>
+              </div>
+            </div>
+
+            <!-- 辨識進度條 -->
+            <div id="ocr-progress-box" class="hidden rounded-xl bg-blue-50 border border-blue-200 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-sm font-medium text-blue-900">
+                <span id="ocr-status-text" class="truncate">正在載入辨識引擎...</span>
+                <span id="ocr-progress-pct" class="num-mono font-bold shrink-0">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-blue-200/70 rounded-full overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full bg-[#2563EB] rounded-full transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- 原始辨識文字檢視 -->
+            <details id="ocr-raw-details" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <summary class="text-sm font-semibold text-slate-700 cursor-pointer select-none">檢視 OCR 辨識原始文字（供核對）</summary>
+              <pre id="ocr-raw-text" class="mt-2 text-xs text-slate-600 whitespace-pre-wrap break-words max-h-40 overflow-y-auto bg-white p-2.5 rounded-lg border border-slate-200"></pre>
+            </details>
+
+            <!-- 離線或錯誤降級備援：貼上券商成交文字解析 -->
+            <details id="ocr-text-fallback-details" class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <summary class="text-sm font-semibold text-[#1E293B] cursor-pointer select-none">
+                離線降級備援：直接貼上多筆券商成交文字解析
+              </summary>
+              <div class="mt-3 space-y-2.5">
+                <textarea
+                  id="fallback-broker-text"
+                  rows="3"
+                  placeholder="例：&#10;2026/11/28 00919 群益台灣精選高息 1,000股 28.90 成交金額 28,900 手續費 41&#10;2026/11/28 00713 元大台灣高息低波 500股 60.00 成交金額 30,000 手續費 42"
+                  class="w-full p-3 rounded-xl border border-slate-300 bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+                ></textarea>
+                <button
+                  type="button"
+                  onclick="parsePastedBrokerText()"
+                  class="w-full min-h-[44px] rounded-xl bg-[#1E293B] hover:bg-slate-700 text-white font-semibold text-sm sm:text-base px-4 py-2 transition-colors"
+                >
+                  解析貼上文字並帶入核對清單
+                </button>
+              </div>
+            </details>
+          </div>
+
+          <!-- 可編輯的多筆核對清單（OCR 與批次加入共用） -->
+          <div id="pending-batch-section" class="hidden pt-4 border-t border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-[#1E293B]">
+                  多筆買入核對清單（共 <span id="pending-count" class="text-[#2563EB] num-mono">0</span> 筆）
+                </h3>
+                <p class="text-xs text-slate-500">每筆皆可單獨修改欄位、調整種類或增刪列，確認後一鍵匯入</p>
+              </div>
+              <button
+                type="button"
+                onclick="addEmptyPendingRow()"
+                class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#1E293B] font-semibold text-sm transition-colors"
+              >
+                ＋ 追加一筆
+              </button>
+            </div>
+
+            <div id="pending-rows-container" class="space-y-3"></div>
+
+            <div class="rounded-xl bg-blue-50/80 border border-blue-200 p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-2 text-sm">
+                <span class="font-semibold text-[#1E293B]">本次預計扣除流動資金總計</span>
+                <span id="pending-total-deduct" class="text-lg font-bold text-[#DC2626] num-mono">NT$0</span>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onclick="submitPendingBatch()"
+                  class="flex-1 min-h-[48px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+                >
+                  全部匯入並扣款
+                </button>
+                <button
+                  type="button"
+                  onclick="clearPendingBatch()"
+                  class="min-h-[48px] rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-base px-4 py-2.5 transition-colors"
+                >
+                  清空清單
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 分頁 2：流動資金歷史 -->
+    <!-- ============================================================ -->
+    <section id="tab-cash" class="hidden space-y-4 animate-fade-up">
+
+      <!-- 頂部目前流動資金總額卡片 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-slate-500">目前流動資金總額</p>
+            <p id="cash-tab-balance" class="text-2xl sm:text-3xl font-bold text-[#1E293B] num-mono mt-0.5">NT$0</p>
+          </div>
+          <span id="cash-history-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 筆紀錄</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-slate-100">
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-3 min-w-0">
+            <p class="text-xs font-medium text-emerald-800">累計存入（＋）</p>
+            <p id="cash-tab-total-in" class="text-base sm:text-lg font-bold text-[#059669] num-mono mt-0.5 truncate">+NT$0</p>
+          </div>
+          <div class="rounded-xl bg-rose-50/70 border border-rose-200/70 p-3 min-w-0">
+            <p class="text-xs font-medium text-rose-800">累計支出（－）</p>
+            <p id="cash-tab-total-out" class="text-base sm:text-lg font-bold text-[#DC2626] num-mono mt-0.5 truncate">-NT$0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 醒目按鈕與新增／扣除流動資金表單 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80 space-y-4">
+        <button
+          type="button"
+          onclick="toggleCashForm()"
+          class="w-full min-h-[48px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors flex items-center justify-center gap-2"
+        >
+          <span>＋ 新增 / 扣除流動資金</span>
+        </button>
+
+        <div id="cash-form-body" class="hidden space-y-3.5 pt-2 border-t border-slate-100">
+          <!-- 存入 / 扣除切換 -->
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              id="cash-type-deposit"
+              onclick="setCashFormType('deposit')"
+              class="min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border-2 border-[#059669] bg-emerald-50 text-emerald-900 transition-all px-2"
+            >
+              存入資金（＋）
+            </button>
+            <button
+              type="button"
+              id="cash-type-withdraw"
+              onclick="setCashFormType('withdraw')"
+              class="min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border border-slate-300 bg-white text-slate-600 transition-all px-2"
+            >
+              扣除資金（－）
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="c-date" class="block text-sm font-semibold text-slate-700 mb-1">日期 <span class="text-[#DC2626]">*</span></label>
+              <input
+                id="c-date"
+                type="date"
+                class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+              />
+            </div>
+            <div>
+              <label for="c-amount" class="block text-sm font-semibold text-slate-700 mb-1">金額（NT$，輸入正數） <span class="text-[#DC2626]">*</span></label>
+              <input
+                id="c-amount"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="any"
+                placeholder="例如：30000"
+                class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none num-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="c-desc" class="block text-sm font-semibold text-slate-700 mb-1">描述 <span class="text-[#DC2626]">*</span></label>
+            <input
+              id="c-desc"
+              type="text"
+              placeholder="例如：薪水轉入、00878 季配息入帳、賣出 009816 入帳"
+              class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+            />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" onclick="quickFillCashDesc('薪水轉入投資預備金')" class="min-h-[34px] text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">薪水轉入</button>
+              <button type="button" onclick="quickFillCashDesc('ETF 現金股利入帳')" class="min-h-[34px] text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">股利入帳</button>
+              <button type="button" onclick="quickFillCashDesc('賣出 ETF 回收資金')" class="min-h-[34px] text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">賣股入帳</button>
+              <button type="button" onclick="quickFillCashDesc('提領生活預備金')" class="min-h-[34px] text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">提領出金</button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="submitCashRecord()"
+            class="w-full min-h-[48px] rounded-xl bg-[#1E293B] hover:bg-slate-700 text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+          >
+            儲存這筆資金變動
+          </button>
+        </div>
+      </div>
+
+      <!-- 流水帳列表（依日期由新到舊） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80">
+        <div class="flex items-center justify-between gap-2 mb-3.5">
+          <h2 class="text-base font-bold text-[#1E293B]">流動資金流水帳</h2>
+          <span class="text-xs text-slate-500">依日期由新到舊排列</span>
+        </div>
+        <div id="cash-history-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 分頁 3：資料備份與同步（重點升級：Google 試算表雙向自動同步） -->
+    <!-- ============================================================ -->
+    <section id="tab-backup" class="hidden space-y-4 animate-fade-up">
+
+      <!-- 區塊一：Google 試算表自動同步（雲端雙向同步核心） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border-2 border-blue-200/80 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-emerald-100 text-[#059669] flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                </svg>
+              </span>
+              <h2 class="text-base sm:text-lg font-bold text-[#1E293B]">Google 試算表自動同步</h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">手機與電腦共用你自己的 Google 試算表，免伺服器、免金鑰，修改自動雙向同步並生成漂亮報表</p>
+          </div>
+        </div>
+
+        <!-- 連線狀態摘要列 -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">雲端連線狀態</span>
+            <span id="gsync-status-label" class="font-bold text-slate-600">未設定（本機模式）</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">最後同步時間</span>
+            <span id="gsync-last-sync-time" class="font-medium text-slate-700 num-mono">尚未同步</span>
+          </div>
+          <div id="gsync-error-box" class="hidden mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 break-words"></div>
+        </div>
+
+        <!-- 設定輸入欄位 -->
+        <div class="space-y-3">
+          <div>
+            <label for="gsync-url-input" class="block text-sm font-semibold text-slate-700 mb-1">
+              Google Apps Script 網頁應用程式網址（Web App URL）
+            </label>
+            <input
+              id="gsync-url-input"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none font-mono text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="gsync-token-input" class="block text-sm font-semibold text-slate-700 mb-1">
+              選填：同步安全密鑰（Token）
+            </label>
+            <input
+              id="gsync-token-input"
+              type="password"
+              autocomplete="off"
+              placeholder="可留空；若在試算表腳本有設定 SECRET_TOKEN 則須一致"
+              class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 outline-none"
+            />
+          </div>
+
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-blue-50/60 border border-blue-100 cursor-pointer select-none">
+            <input
+              id="gsync-auto-checkbox"
+              type="checkbox"
+              checked
+              onchange="handleAutoSyncToggle(this.checked)"
+              class="mt-0.5 w-5 h-5 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB] shrink-0"
+            />
+            <span class="text-sm text-[#1E293B] leading-snug">
+              <strong>開啟自動同步</strong>
+              <span class="block text-xs text-slate-600 mt-0.5">開啟網頁或切回視窗時自動拉取最新資料，每次修改自動背景上傳（600ms 防抖）</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- 主要操作按鈕組 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="saveAndTestGoogleSync()"
+            class="min-h-[46px] rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+          >
+            儲存設定並測試連線
+          </button>
+          <button
+            type="button"
+            onclick="syncWithGoogleSheets('manual')"
+            class="min-h-[46px] rounded-xl bg-[#059669] hover:bg-emerald-700 text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors"
+          >
+            立即雙向同步
+          </button>
+        </div>
+
+        <!-- 次要強制操作按鈕 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="confirmForcePullFromCloud()"
+            class="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm px-3 py-2 transition-colors"
+          >
+            強制從雲端拉取
+          </button>
+          <button
+            type="button"
+            onclick="confirmForcePushToCloud()"
+            class="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm px-3 py-2 transition-colors"
+          >
+            強制推送至雲端
+          </button>
+        </div>
+
+        <!-- 其他裝置快速綁定區 -->
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-indigo-950">跨裝置快速綁定（手機免手動貼長網址）</h3>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            設定完成後點下方按鈕複製專屬綁定連結傳給手機；若使用本機檔案（file://）開啟，也可直接將連結或綁定碼貼在下方框一鍵完成綁定並拉取資料。
+          </p>
+          <button
+            type="button"
+            onclick="copyQuickBindLink()"
+            class="w-full min-h-[44px] rounded-xl bg-[#4F46E5] hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base px-4 py-2 shadow-sm transition-colors"
+          >
+            複製其他裝置快速綁定連結
+          </button>
+
+          <details class="pt-1">
+            <summary class="text-xs font-semibold text-indigo-800 cursor-pointer select-none">在此裝置貼上其他裝置複製的綁定連結／綁定碼</summary>
+            <div class="mt-2 flex flex-col sm:flex-row gap-2">
+              <input
+                id="gsync-bind-paste-input"
+                type="text"
+                placeholder="貼上 #gsync=... 連結或綁定碼"
+                class="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-indigo-200 bg-white outline-none focus:border-[#4F46E5] text-sm font-mono"
+              />
+              <button
+                type="button"
+                onclick="applyPastedQuickBind()"
+                class="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-semibold text-sm shrink-0 transition-colors"
+              >
+                立即綁定並拉取
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <!-- 內建：3 分鐘設定教學 & 一鍵複製 Apps Script 程式碼（折疊區塊） -->
+        <details class="rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+          <summary class="min-h-[48px] px-4 py-3 text-sm sm:text-base font-bold text-[#1E293B] cursor-pointer select-none flex items-center justify-between hover:bg-slate-100/80 transition-colors">
+            <span>📖 3 分鐘設定教學 &amp; 一鍵複製 Apps Script 程式碼</span>
+            <span class="text-xs font-medium text-[#2563EB] shrink-0 ml-2">點此展開</span>
+          </summary>
+
+          <div class="p-4 pt-2 border-t border-slate-200 space-y-4 text-sm text-slate-700">
+            <ol class="space-y-2.5 list-decimal list-inside leading-relaxed">
+              <li>
+                前往 <strong>Google 試算表</strong>（<span class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-slate-200">sheets.new</span>）建立一份全新的空白試算表，可命名為「我的 ETF 清單管理」。
+              </li>
+              <li>
+                點選上方選單 <strong>「擴充功能」 → 「Apps Script」</strong>，會開啟腳本編輯器。
+              </li>
+              <li>
+                刪除編輯器裡原本全部內容，點擊下方<strong>「一鍵複製 Apps Script 程式碼」</strong>並完整貼上，接著按 <kbd class="px-1.5 py-0.5 text-xs bg-white border border-slate-300 rounded">Ctrl+S</kbd>（Mac 為 <kbd class="px-1.5 py-0.5 text-xs bg-white border border-slate-300 rounded">⌘+S</kbd>）存檔。<span class="text-xs text-slate-500 block mt-0.5">（選填：若想加強保護，可把程式碼第一行 <code class="font-mono">SECRET_TOKEN</code> 改成自己的密碼）</span>
+              </li>
+              <li>
+                點右上角藍色<strong>「部署」 → 「新增部署作業」</strong>，左側齒輪選<strong>「網頁應用程式」</strong>；執行身分選<strong>「我」</strong>，誰可以存取選<strong>「所有人」</strong>，點「部署」並同意授權（出現「Google 尚未驗證」時點「進階」→「前往未命名專案（不安全）」即可，因為這是你自己帳號的腳本）。
+              </li>
+              <li>
+                複製產生的<strong>「網頁應用程式網址」（結尾為 <code class="font-mono">/exec</code>）</strong>，貼回上方欄位並按「儲存設定並測試連線」即大功告成！之後試算表會自動出現漂亮的<strong>「持股總覽」</strong>與<strong>「流動資金歷史」</strong>工作表。
+              </li>
+            </ol>
+
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600">Google Apps Script 完整程式碼（自動排版報表＋免 CORS）</span>
+                <button
+                  type="button"
+                  onclick="copyAppsScriptCode()"
+                  class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#1E293B] hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  📋 一鍵複製程式碼
+                </button>
+              </div>
+              <pre class="w-full max-h-64 overflow-auto rounded-xl bg-[#0F172A] text-slate-100 p-3.5 text-xs font-mono leading-relaxed select-all"><code id="apps-script-code-display"></code></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 區塊二：JSON 檔案備份（本機匯出 / 匯入） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80 space-y-3.5">
+        <div>
+          <h2 class="text-base font-bold text-[#1E293B]">JSON 檔案備份（本機匯出 / 匯入）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">下載完整 JSON 備份檔保存在電腦或雲端硬碟；匯入前會顯示摘要並再次確認</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="exportBackupJson()"
+            class="min-h-[48px] rounded-xl bg-[#1E293B] hover:bg-slate-700 text-white font-semibold text-base px-4 py-2.5 shadow-sm transition-colors flex items-center justify-center gap-2"
+          >
+            <span>⬇ 匯出備份（下載 JSON 檔）</span>
+          </button>
+
+          <label
+            for="import-json-input"
+            class="cursor-pointer min-h-[48px] rounded-xl bg-white hover:bg-slate-50 border-2 border-[#1E293B] text-[#1E293B] font-semibold text-base px-4 py-2.5 transition-colors flex items-center justify-center gap-2 text-center"
+          >
+            <span>⬆ 匯入備份（選擇 JSON 檔）</span>
+          </label>
+          <input
+            id="import-json-input"
+            type="file"
+            accept=".json,application/json"
+            onchange="handleImportJsonSelected(event)"
+            class="hidden"
+          />
+        </div>
+      </div>
+
+      <!-- 區塊三：純離線同步備用方案（保留折疊區塊） -->
+      <details class="bg-white rounded-2xl shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80 overflow-hidden">
+        <summary class="min-h-[52px] px-4 sm:px-5 py-3.5 text-base font-bold text-[#1E293B] cursor-pointer select-none flex items-center justify-between hover:bg-slate-50 transition-colors">
+          <span>純離線同步備用方案（手動同步文字碼）</span>
+          <span class="text-xs font-medium text-slate-500 shrink-0 ml-2">展開</span>
+        </summary>
+        <div class="px-4 sm:px-5 pb-5 pt-2 border-t border-slate-100 space-y-3">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            若暫時不設定 Google 試算表，也可直接將全部持股與資金紀錄編碼為一段文字碼，透過 LINE 或備忘錄傳到另一台裝置貼上還原。
+          </p>
+          <button
+            type="button"
+            onclick="copyOfflineSyncCode()"
+            class="w-full min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-base px-4 py-2.5 transition-colors"
+          >
+            複製目前資料的離線同步文字碼
+          </button>
+          <div class="space-y-2 pt-1">
+            <label for="offline-sync-input" class="block text-xs font-semibold text-slate-700">貼上離線同步文字碼還原：</label>
+            <textarea
+              id="offline-sync-input"
+              rows="3"
+              placeholder="請貼上 ETF_SYNC_V1:..."
+              class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#2563EB] outline-none font-mono text-sm break-all"
+            ></textarea>
+            <button
+              type="button"
+              onclick="importOfflineSyncCode()"
+              class="w-full min-h-[46px] rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[#1E293B] font-semibold text-base px-4 py-2.5 transition-colors"
+            >
+              解析並還原離線同步碼
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 本機儲存狀態與重設管理 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.05)] border border-slate-200/80 space-y-3">
+        <h2 class="text-base font-bold text-[#1E293B]">本機儲存狀態與重置</h2>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">localStorage 狀態</span>
+            <span id="storage-status-text" class="font-semibold text-[#059669]">正常可用</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">本機最後修改時間</span>
+            <span id="storage-updated-at" class="font-medium text-slate-800 num-mono">—</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">持股 / 流水帳筆數</span>
+            <span id="storage-record-summary" class="font-medium text-slate-800 num-mono">0 檔 / 0 筆</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="confirmResetDefault()"
+            class="min-h-[44px] rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-semibold text-sm sm:text-base px-4 py-2 transition-colors"
+          >
+            重設為初始 9 檔持股
+          </button>
+          <button
+            type="button"
+            onclick="confirmClearAll()"
+            class="min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-semibold text-sm sm:text-base px-4 py-2 transition-colors"
+          >
+            清空全部資料
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- 共用美化 Modal 視窗（完全取代原生 alert / confirm） -->
+  <!-- ============================================================ -->
+  <div
+    id="app-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col animate-fade-up">
+      <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-slate-100">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-[#1E293B] truncate">確認</h3>
+        <button
+          type="button"
+          onclick="closeModal()"
+          aria-label="關閉視窗"
+          class="w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 flex items-center justify-center text-xl leading-none"
+        >
+          &times;
+        </button>
+      </div>
+      <div id="modal-body" class="p-4 sm:p-5 overflow-y-auto text-sm sm:text-base text-slate-700 space-y-3"></div>
+      <div id="modal-footer" class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 輕量 Toast 訊息提示容器 -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+
+  <!-- ============================================================ -->
+  <!-- JavaScript 主程式 -->
+  <!-- ============================================================ -->
+  <script>
+    'use strict';
+
+    /* ============================================================
+     * 1. 常數設定、內建台灣 ETF 字典與 Google Apps Script 範本
+     * ============================================================ */
+    const STORAGE_KEY = 'etf_manager_v1_data';
+    const SYNC_CONFIG_KEY = 'etf_manager_v1_gsync_config';
+    const OFFLINE_SYNC_PREFIX = 'ETF_SYNC_V1:';
+    const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    const DEFAULT_SEED_TIMESTAMP = 1795622400000; // 2026-11-27 00:00:00 (確保任何真實雲端修改時間戳都較新)
+
+    /** 常見台股 ETF 參考字典（供自動帶入名稱、預設配息月份與 OCR 辨識輔助） */
+    const ETF_DICTIONARY = {
+      '0050':   { name: '元大台灣50',         dividendMonths: '1、7月',        category: 'market' },
+      '006208': { name: '富邦台50',           dividendMonths: '7、11月',       category: 'market' },
+      '0056':   { name: '元大高股息',         dividendMonths: '1、4、7、10月', category: 'dividend' },
+      '00878':  { name: '國泰永續高股息',     dividendMonths: '2、5、8、11月', category: 'dividend' },
+      '00919':  { name: '群益台灣精選高息',   dividendMonths: '3、6、9、12月', category: 'dividend' },
+      '00713':  { name: '元大台灣高息低波',   dividendMonths: '3、6、9、12月', category: 'dividend' },
+      '00929':  { name: '復華台灣科技優息',   dividendMonths: '每月配息',      category: 'dividend' },
+      '00940':  { name: '元大台灣價值高息',   dividendMonths: '每月配息',      category: 'dividend' },
+      '00912':  { name: '中信臺灣智慧50',     dividendMonths: '1、7月',        category: 'market' },
+      '009816': { name: '凱基台灣TOP50',      dividendMonths: '無配息',        category: 'market' },
+      '00981A': { name: '主動統一台股增長',   dividendMonths: '3、6、9、12月', category: 'market' },
+      '00990A': { name: '主動元大AI新經濟',   dividendMonths: '無配息',        category: 'market' },
+      '00985A': { name: '主動野村台灣50',     dividendMonths: '1、7月',        category: 'market' },
+      '00922':  { name: '國泰台灣領袖50',     dividendMonths: '3、10月',       category: 'market' },
+      '00923':  { name: '群益台ESG低碳50',    dividendMonths: '2、8月',        category: 'market' },
+      '00692':  { name: '富邦公司治理',       dividendMonths: '7、11月',       category: 'market' },
+      '00850':  { name: '元大臺灣ESG永續',    dividendMonths: '2、5、8、11月', category: 'market' },
+      '00757':  { name: '統一FANG+',          dividendMonths: '無配息',        category: 'market' },
+      '00915':  { name: '凱基優選高股息30',   dividendMonths: '3、6、9、12月', category: 'dividend' },
+      '00918':  { name: '大華優利高填息30',   dividendMonths: '3、6、9、12月', category: 'dividend' },
+      '00939':  { name: '統一台灣高息動能',   dividendMonths: '每月配息',      category: 'dividend' },
+      '00900':  { name: '富邦特選高股息30',   dividendMonths: '每月配息',      category: 'dividend' },
+      '00881':  { name: '國泰台灣5G+',        dividendMonths: '1、8月',        category: 'market' },
+      '00662':  { name: '富邦NASDAQ',         dividendMonths: '無配息',        category: 'market' }
+    };
+
+    /** 完整可一鍵複製貼上至 Google Apps Script 的雲端雙向同步程式碼 */
+    const APPS_SCRIPT_TEMPLATE = `// ============================================================
+// 「ETF清單管理」Google 試算表雙向自動同步腳本
+// 部署方式：部署 -> 新增部署作業 -> 網頁應用程式
+// 執行身分：我 ｜ 誰可以存取：所有人
+// ============================================================
+
+// 選填：若想加上密碼保護，請在引號內填入自訂密鑰（須與網頁設定一致）；留空則不驗證
+const SECRET_TOKEN = '';
+
+const SHEET_RAW = '_AppSyncData';
+const SHEET_HOLDINGS = '持股總覽';
+const SHEET_CASH = '流動資金歷史';
+
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) ? e.parameter : {};
+    if (SECRET_TOKEN && (params.token || '') !== SECRET_TOKEN) {
+      return jsonOutput({ ok: false, error: '同步密鑰 (Token) 驗證失敗，請檢查設定是否一致' });
+    }
+
+    const action = params.action || 'get';
+    if (action === 'ping') {
+      return jsonOutput({ ok: true, message: '連線成功', serverTime: Date.now() });
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const rawSheet = ss.getSheetByName(SHEET_RAW);
+    if (!rawSheet) {
+      return jsonOutput({ ok: true, hasData: false, data: null, updatedAt: 0 });
+    }
+
+    const rawJson = String(rawSheet.getRange('A2').getValue() || '').trim();
+    const updatedAt = Number(rawSheet.getRange('B2').getValue() || 0);
+    if (!rawJson) {
+      return jsonOutput({ ok: true, hasData: false, data: null, updatedAt: 0 });
+    }
+
+    const parsed = JSON.parse(rawJson);
+    return jsonOutput({
+      ok: true,
+      hasData: true,
+      updatedAt: updatedAt || Number(parsed.updatedAt || 0),
+      data: parsed
+    });
+  } catch (err) {
+    return jsonOutput({ ok: false, error: '讀取失敗：' + err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const payload = JSON.parse(rawBody);
+
+    if (SECRET_TOKEN && (payload.token || '') !== SECRET_TOKEN) {
+      return jsonOutput({ ok: false, error: '同步密鑰 (Token) 驗證失敗，拒絕寫入' });
+    }
+
+    const state = payload.data;
+    if (!state || !Array.isArray(state.holdings) || !Array.isArray(state.cashHistory)) {
+      return jsonOutput({ ok: false, error: '傳入的資料格式不完整' });
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const updatedAt = Number(state.updatedAt) || Date.now();
+    state.updatedAt = updatedAt;
+
+    // 1. 寫入無損 JSON 同步資料表 (_AppSyncData)
+    let rawSheet = ss.getSheetByName(SHEET_RAW);
+    if (!rawSheet) {
+      rawSheet = ss.insertSheet(SHEET_RAW);
+      rawSheet.getRange('A1:C1').setValues([['JSON_DATA', 'UPDATED_AT_MS', 'LAST_SYNC_LOCAL']]);
+      rawSheet.setFrozenRows(1);
+    }
+    const readableTime = Utilities.formatDate(new Date(updatedAt), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    rawSheet.getRange('A2:C2').setValues([[JSON.stringify(state), updatedAt, readableTime]]);
+
+    // 2. 同步排版寫入「持股總覽」報表
+    writeHoldingsReport(ss, state);
+
+    // 3. 同步排版寫入「流動資金歷史」報表
+    writeCashHistoryReport(ss, state);
+
+    return jsonOutput({ ok: true, updatedAt: updatedAt, syncedAt: readableTime });
+  } catch (err) {
+    return jsonOutput({ ok: false, error: '寫入失敗：' + err.message });
+  }
+}
+
+function writeHoldingsReport(ss, state) {
+  let sheet = ss.getSheetByName(SHEET_HOLDINGS);
+  if (!sheet) sheet = ss.insertSheet(SHEET_HOLDINGS);
+  sheet.clear();
+
+  const headers = ['股票代號', '股票名稱', '種類', '配息月份', '持有股數', '目前市價', '平均成本', '個股市值', '個股總成本', '未實現損益', '報酬率'];
+  const rows = [headers];
+
+  let totalMV = 0;
+  let totalCost = 0;
+  const holdings = (state.holdings || []).slice().sort(function(a, b) {
+    return (Number(b.shares) * Number(b.currentPrice)) - (Number(a.shares) * Number(a.currentPrice));
+  });
+
+  holdings.forEach(function(h) {
+    const shares = Number(h.shares) || 0;
+    const price = Number(h.currentPrice) || 0;
+    const cost = Number(h.totalCost) || 0;
+    const mv = shares * price;
+    const avgCost = shares > 0 ? cost / shares : 0;
+    const pl = mv - cost;
+    const plPct = cost > 0 ? pl / cost : 0;
+    totalMV += mv;
+    totalCost += cost;
+
+    rows.push([
+      String(h.code || ''),
+      String(h.name || ''),
+      h.category === 'dividend' ? '配息型' : '市值型',
+      String(h.dividendMonths || '無配息'),
+      shares,
+      price,
+      avgCost,
+      mv,
+      cost,
+      pl,
+      plPct
+    ]);
+  });
+
+  const totalPL = totalMV - totalCost;
+  const totalPLPct = totalCost > 0 ? totalPL / totalCost : 0;
+  const cash = Number(state.cash) || 0;
+
+  rows.push(['', '', '', '', '', '', '股票合計', totalMV, totalCost, totalPL, totalPLPct]);
+  rows.push(['', '', '', '', '', '', '流動資金', cash, '', '', '']);
+  rows.push(['', '', '', '', '', '', '總資產淨值', totalMV + cash, '', '', '']);
+
+  sheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
+  sheet.setFrozenRows(1);
+
+  // 標題列與數字格式美化
+  sheet.getRange(1, 1, 1, headers.length)
+    .setBackground('#1E293B')
+    .setFontColor('#FFFFFF')
+    .setFontWeight('bold');
+
+  if (rows.length > 1) {
+    const dataCount = rows.length - 1;
+    sheet.getRange(2, 5, dataCount, 1).setNumberFormat('#,##0');
+    sheet.getRange(2, 6, dataCount, 2).setNumberFormat('#,##0.00');
+    sheet.getRange(2, 8, dataCount, 3).setNumberFormat('#,##0');
+    sheet.getRange(2, 11, dataCount, 1).setNumberFormat('0.00%');
+
+    // 合計列加粗底色
+    sheet.getRange(holdings.length + 2, 1, 3, headers.length)
+      .setBackground('#F1F5F9')
+      .setFontWeight('bold');
+  }
+}
+
+function writeCashHistoryReport(ss, state) {
+  let sheet = ss.getSheetByName(SHEET_CASH);
+  if (!sheet) sheet = ss.insertSheet(SHEET_CASH);
+  sheet.clear();
+
+  const headers = ['日期', '類型', '金額 (NT$)', '描述'];
+  const rows = [headers];
+
+  const list = (state.cashHistory || []).slice().sort(function(a, b) {
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+  });
+
+  list.forEach(function(item) {
+    const amt = Number(item.amount) || 0;
+    rows.push([
+      String(item.date || ''),
+      amt >= 0 ? '存入' : '支出',
+      amt,
+      String(item.description || '')
+    ]);
+  });
+
+  sheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
+  sheet.setFrozenRows(1);
+
+  sheet.getRange(1, 1, 1, headers.length)
+    .setBackground('#1E293B')
+    .setFontColor('#FFFFFF')
+    .setFontWeight('bold');
+
+  if (rows.length > 1) {
+    sheet.getRange(2, 3, rows.length - 1, 1).setNumberFormat('+#,##0;-#,##0;0');
+  }
+}
+
+function jsonOutput(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    /** 取得預載初始資料（僅在 localStorage 無資料時帶入） */
+    function getDefaultState() {
+      return {
+        version: 1,
+        cash: 200000,
+        holdings: [
+          { code: '00878',  name: '國泰永續高股息',   category: 'dividend', shares: 3850, totalCost: 29260,  currentPrice: 29.54, dividendMonths: '2、5、8、11月' },
+          { code: '00919',  name: '群益台灣精選高息', category: 'dividend', shares: 600,  totalCost: 17664,  currentPrice: 28.78, dividendMonths: '3、6、9、12月' },
+          { code: '00713',  name: '元大台灣高息低波', category: 'dividend', shares: 200,  totalCost: 13122,  currentPrice: 59.90, dividendMonths: '3、6、9、12月' },
+          { code: '0050',   name: '元大台灣50',       category: 'market',   shares: 2250, totalCost: 199598, currentPrice: 92.40, dividendMonths: '1、7月' },
+          { code: '009816', name: '凱基台灣TOP50',    category: 'market',   shares: 1000, totalCost: 10790,  currentPrice: 13.68, dividendMonths: '無配息' },
+          { code: '00912',  name: '中信臺灣智慧50',   category: 'market',   shares: 400,  totalCost: 12424,  currentPrice: 26.86, dividendMonths: '1、7月' },
+          { code: '00981A', name: '主動統一台股增長', category: 'market',   shares: 2100, totalCost: 58612,  currentPrice: 21.62, dividendMonths: '3、6、9、12月' },
+          { code: '00990A', name: '主動元大AI新經濟', category: 'market',   shares: 3000, totalCost: 33931,  currentPrice: 12.11, dividendMonths: '無配息' },
+          { code: '00985A', name: '主動野村台灣50',   category: 'market',   shares: 1000, totalCost: 14140,  currentPrice: 16.81, dividendMonths: '1、7月' }
+        ],
+        cashHistory: [
+          {
+            id: 'init-cash-20261127',
+            date: '2026-11-27',
+            amount: 200000,
+            description: '初始可用投資預備金',
+            createdAt: DEFAULT_SEED_TIMESTAMP
+          }
+        ],
+        updatedAt: DEFAULT_SEED_TIMESTAMP
+      };
+    }
+
+    /* ============================================================
+     * 2. 安全 localStorage 封裝（全程 try/catch，支援記憶體降級）
+     * ============================================================ */
+    let storageAvailable = true;
+
+    const safeStorage = {
+      getItem(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          storageAvailable = false;
+          console.warn('localStorage 讀取受限，降級為記憶體模式:', err);
+          return null;
+        }
+      },
+      setItem(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          storageAvailable = true;
+          return true;
+        } catch (err) {
+          storageAvailable = false;
+          console.warn('localStorage 寫入受限，降級為記憶體模式:', err);
+          return false;
+        }
+      }
+    };
+
+    /* ============================================================
+     * 3. 應用程式狀態與雲端同步狀態
+     * ============================================================ */
+    let appState = null;
+    let syncConfig = {
+      url: '',
+      token: '',
+      autoSync: true,
+      lastSyncAt: 0
+    };
+    let syncRuntime = {
+      status: 'local', // 'local' | 'syncing' | 'synced' | 'offline' | 'error'
+      errorMsg: '',
+      pendingUpload: false,
+      debounceTimer: null,
+      inFlight: false
+    };
+
+    let currentTab = 'holdings';
+    let holdingsFilter = 'all';
+    let uploadMode = 'manual';
+    let uploadPanelOpen = true;
+    let cashFormType = 'deposit';
+    let manualFeeDirty = false;
+    let pendingBatch = [];
+    let ocrSelectedImageDataUrl = null;
+    let tesseractLoadPromise = null;
+
+    /* ============================================================
+     * 4. 工具函式（日期、金額、安全轉義、Base64URL、剪貼簿）
+     * ============================================================ */
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(ts) {
+      const n = Number(ts);
+      if (!Number.isFinite(n) || n <= 0) return '—';
+      const d = new Date(n);
+      if (isNaN(d.getTime())) return '—';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }
+
+    function formatHHMM(ts) {
+      const d = new Date(Number(ts) || Date.now());
+      if (isNaN(d.getTime())) return '--:--';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function safeNum(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function parseTimestamp(val) {
+      if (typeof val === 'number' && Number.isFinite(val)) return val;
+      if (typeof val === 'string' && val.trim()) {
+        const num = Number(val);
+        if (Number.isFinite(num) && num > 1000000000) return num;
+        const parsed = Date.parse(val.replace(' ', 'T'));
+        if (!isNaN(parsed)) return parsed;
+      }
+      return 0;
+    }
+
+    function formatTWD(val, showPlus = false) {
+      const n = Math.round(safeNum(val, 0));
+      const absStr = Math.abs(n).toLocaleString('zh-TW');
+      if (n < 0) return `-NT$${absStr}`;
+      if (n > 0 && showPlus) return `+NT$${absStr}`;
+      return `NT$${absStr}`;
+    }
+
+    function formatShares(val) {
+      const n = safeNum(val, 0);
+      if (Number.isInteger(n)) return n.toLocaleString('zh-TW');
+      return n.toLocaleString('zh-TW', { maximumFractionDigits: 4 });
+    }
+
+    function formatPrice(val) {
+      return safeNum(val, 0).toLocaleString('zh-TW', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatPercent(val, showPlus = true) {
+      const n = safeNum(val, 0);
+      const sign = n > 0 && showPlus ? '+' : '';
+      return `${sign}${n.toFixed(2)}%`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeCode(code) {
+      return String(code ?? '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function normalizeDividendMonths(val) {
+      const t = String(val ?? '').trim();
+      return t ? t : '無配息';
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    /** 相容 iframe 與行動裝置的安全剪貼簿複製 */
+    function copyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) return true;
+      } catch (err) {
+        console.warn('剪貼簿複製失敗:', err);
+      }
+      return false;
+    }
+
+    /** UTF-8 安全 Base64URL 編碼與解碼 */
+    function encodeBase64Url(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeBase64Url(str) {
+      let b64 = String(str ?? '').trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4 !== 0) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    /* ============================================================
+     * 5. 資料結構驗證、本機存取與同步觸發
+     * ============================================================ */
+    function sanitizeState(raw) {
+      if (!raw || typeof raw !== 'object') throw new Error('資料格式無效');
+      const src = (raw.data && typeof raw.data === 'object' && Array.isArray(raw.data.holdings))
+        ? raw.data
+        : raw;
+
+      if (!Array.isArray(src.holdings) || !Array.isArray(src.cashHistory)) {
+        throw new Error('缺少持股清單或流動資金歷史欄位');
+      }
+
+      const holdings = [];
+      for (const h of src.holdings) {
+        if (!h || typeof h !== 'object') continue;
+        const code = normalizeCode(h.code);
+        if (!code) continue;
+        const dict = ETF_DICTIONARY[code];
+        holdings.push({
+          code,
+          name: String(h.name || (dict ? dict.name : code)).trim(),
+          category: h.category === 'dividend' ? 'dividend' : 'market',
+          shares: Math.max(0, safeNum(h.shares, 0)),
+          totalCost: Math.max(0, safeNum(h.totalCost, 0)),
+          currentPrice: Math.max(0, safeNum(h.currentPrice, 0)),
+          dividendMonths: normalizeDividendMonths(h.dividendMonths || (dict ? dict.dividendMonths : ''))
+        });
+      }
+
+      const cashHistory = [];
+      for (const item of src.cashHistory) {
+        if (!item || typeof item !== 'object') continue;
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ''))
+          ? String(item.date)
+          : getTodayStr();
+        cashHistory.push({
+          id: String(item.id || generateId('cash')),
+          date: dateStr,
+          amount: safeNum(item.amount, 0),
+          description: String(item.description || '資金變動').trim(),
+          createdAt: safeNum(item.createdAt, Date.now())
+        });
+      }
+
+      return {
+        version: 1,
+        cash: safeNum(src.cash, 0),
+        holdings,
+        cashHistory,
+        updatedAt: parseTimestamp(src.updatedAt) || Date.now()
+      };
+    }
+
+    function loadState() {
+      const raw = safeStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const def = getDefaultState();
+        persistLocalOnly(def);
+        return def;
+      }
+      try {
+        return sanitizeState(JSON.parse(raw));
+      } catch (err) {
+        console.warn('localStorage 資料損壞，已恢復初始預設資料:', err);
+        const def = getDefaultState();
+        persistLocalOnly(def);
+        showToast('本機舊資料格式異常，已安全恢復預設持股', 'warning');
+        return def;
+      }
+    }
+
+    function loadSyncConfig() {
+      const raw = safeStorage.getItem(SYNC_CONFIG_KEY);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          syncConfig.url = String(parsed.url || '').trim();
+          syncConfig.token = String(parsed.token || '').trim();
+          syncConfig.autoSync = parsed.autoSync !== false;
+          syncConfig.lastSyncAt = safeNum(parsed.lastSyncAt, 0);
+        }
+      } catch (err) {
+        console.warn('同步設定讀取異常:', err);
+      }
+    }
+
+    function saveSyncConfig() {
+      try {
+        safeStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
+      } catch (err) {
+        console.warn('同步設定寫入失敗:', err);
+      }
+      renderSyncUI();
+    }
+
+    function persistLocalOnly(stateObj) {
+      appState = stateObj;
+      try {
+        safeStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        storageAvailable = false;
+      }
+      updateStorageIndicators();
+    }
+
+    /**
+     * 統一資料變更存檔入口：
+     * 1. 更新 state.updatedAt = Date.now()
+     * 2. 立即寫入 localStorage
+     * 3. 若有設定 Google 試算表且開啟自動同步，經由 600ms debounce 背景上傳
+     */
+    function saveState(nextState = appState, options = {}) {
+      const { touchTimestamp = true, triggerCloudPush = true } = options;
+      if (touchTimestamp) {
+        nextState.updatedAt = Date.now();
+      }
+      persistLocalOnly(nextState);
+
+      if (triggerCloudPush && syncConfig.url && syncConfig.autoSync) {
+        scheduleDebouncedCloudPush();
+      }
+    }
+
+    function updateStorageIndicators() {
+      const banner = document.getElementById('memory-mode-banner');
+      const statusText = document.getElementById('storage-status-text');
+      const updatedEl = document.getElementById('storage-updated-at');
+      const summaryEl = document.getElementById('storage-record-summary');
+
+      if (banner) banner.classList.toggle('hidden', storageAvailable);
+      if (statusText) {
+        if (storageAvailable) {
+          statusText.textContent = '正常可用（自動存檔中）';
+          statusText.className = 'font-semibold text-[#059669]';
+        } else {
+          statusText.textContent = '無法存取（記憶體模式，請開啟雲端同步）';
+          statusText.className = 'font-semibold text-amber-700';
+        }
+      }
+      if (updatedEl && appState) updatedEl.textContent = formatDateTime(appState.updatedAt);
+      if (summaryEl && appState) summaryEl.textContent = `${appState.holdings.length} 檔 / ${appState.cashHistory.length} 筆`;
+    }
+
+    /* ============================================================
+     * 6. Google 試算表雙向自動同步引擎（避開 CORS preflight）
+     * ============================================================ */
+    function isValidGasUrl(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(String(url || '').trim());
+    }
+
+    function setSyncStatus(status, errorMsg = '') {
+      syncRuntime.status = status;
+      syncRuntime.errorMsg = errorMsg;
+      renderSyncUI();
+    }
+
+    function renderSyncUI() {
+      const pill = document.getElementById('sync-status-pill');
+      const dot = document.getElementById('sync-pill-dot');
+      const text = document.getElementById('sync-pill-text');
+      const label = document.getElementById('gsync-status-label');
+      const lastTimeEl = document.getElementById('gsync-last-sync-time');
+      const errBox = document.getElementById('gsync-error-box');
+
+      const configured = Boolean(syncConfig.url);
+      let st = syncRuntime.status;
+      if (!configured) st = 'local';
+
+      // 更新頂部狀態膠囊
+      if (pill && dot && text) {
+        if (st === 'local') {
+          pill.className = 'min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-600 flex items-center gap-1.5 shrink-0 transition-all active:scale-95';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+          text.textContent = '本機模式';
+        } else if (st === 'syncing') {
+          pill.className = 'min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-semibold text-[#2563EB] flex items-center gap-1.5 shrink-0 transition-all';
+          dot.className = 'w-2 h-2 rounded-full bg-[#2563EB] animate-sync-dot shrink-0';
+          text.textContent = '同步中...';
+        } else if (st === 'synced') {
+          pill.className = 'min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-[#059669] flex items-center gap-1.5 shrink-0 transition-all active:scale-95';
+          dot.className = 'w-2 h-2 rounded-full bg-[#059669] shrink-0';
+          text.textContent = syncConfig.lastSyncAt ? `已同步 ${formatHHMM(syncConfig.lastSyncAt)}` : '已連線同步';
+        } else if (st === 'offline') {
+          pill.className = 'min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-800 flex items-center gap-1.5 shrink-0 transition-all active:scale-95';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+          text.textContent = '離線待同步';
+        } else {
+          pill.className = 'min-h-[36px] max-w-[190px] sm:max-w-none px-2.5 sm:px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-[#DC2626] flex items-center gap-1.5 shrink-0 transition-all active:scale-95';
+          dot.className = 'w-2 h-2 rounded-full bg-[#DC2626] shrink-0';
+          text.textContent = '同步失敗';
+        }
+      }
+
+      // 更新分頁 3 狀態卡片
+      if (label) {
+        if (!configured) {
+          label.textContent = '未設定（本機模式）';
+          label.className = 'font-bold text-slate-600';
+        } else if (st === 'syncing') {
+          label.textContent = '正在與 Google 試算表同步中...';
+          label.className = 'font-bold text-[#2563EB]';
+        } else if (st === 'synced') {
+          label.textContent = syncConfig.autoSync ? '已連線並自動同步中' : '已連線（手動同步模式）';
+          label.className = 'font-bold text-[#059669]';
+        } else if (st === 'offline') {
+          label.textContent = '目前離線，恢復網路後將自動同步';
+          label.className = 'font-bold text-amber-700';
+        } else {
+          label.textContent = '同步失敗（請檢查網址或權限）';
+          label.className = 'font-bold text-[#DC2626]';
+        }
+      }
+
+      if (lastTimeEl) {
+        lastTimeEl.textContent = syncConfig.lastSyncAt ? formatDateTime(syncConfig.lastSyncAt) : '尚未同步';
+      }
+
+      if (errBox) {
+        if (syncRuntime.errorMsg) {
+          errBox.textContent = syncRuntime.errorMsg;
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function handleSyncPillClick() {
+      if (!syncConfig.url) {
+        switchTab('backup');
+        showToast('請先設定 Google 試算表 Web App 網址即可啟用自動同步', 'info');
+        return;
+      }
+      syncWithGoogleSheets('manual');
+    }
+
+    function handleAutoSyncToggle(checked) {
+      syncConfig.autoSync = Boolean(checked);
+      saveSyncConfig();
+      showToast(checked ? '已開啟 Google 試算表自動同步' : '已切換為手動同步模式', 'info');
+    }
+
+    /** 透過 GET 從 Google Apps Script 讀取雲端狀態 */
+    async function gasGet(url, token, action = 'get') {
+      const sep = url.includes('?') ? '&' : '?';
+      const fullUrl = `${url}${sep}action=${encodeURIComponent(action)}&token=${encodeURIComponent(token || '')}&_t=${Date.now()}`;
+      const res = await fetch(fullUrl, {
+        method: 'GET',
+        redirect: 'follow'
+      });
+      if (!res.ok) throw new Error(`HTTP 錯誤 (${res.status})，請確認部署權限已設為「所有人」`);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('試算表回傳非 JSON（常見原因：部署存取權限未設為「所有人」，或網址不是 /exec 結尾）');
+      }
+    }
+
+    /** 透過 POST (text/plain 避開 CORS OPTIONS preflight) 寫入 Google Apps Script */
+    async function gasPost(url, token, stateData) {
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: 'save',
+          token: token || '',
+          data: stateData
+        })
+      });
+      if (!res.ok) throw new Error(`寫入發生 HTTP 錯誤 (${res.status})`);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('寫入試算表時回傳異常，請確認已部署最新版 Apps Script 並授權存取');
+      }
+    }
+
+    /** 600ms 防抖背景上傳 */
+    function scheduleDebouncedCloudPush() {
+      if (!syncConfig.url) return;
+      if (syncRuntime.debounceTimer) clearTimeout(syncRuntime.debounceTimer);
+
+      if (navigator.onLine === false) {
+        syncRuntime.pendingUpload = true;
+        setSyncStatus('offline', '網路離線中，變更已暫存本機，連網後自動上傳');
+        return;
+      }
+
+      setSyncStatus('syncing');
+      syncRuntime.debounceTimer = setTimeout(() => {
+        pushLocalToCloud(true);
+      }, 600);
+    }
+
+    /** 推送本機資料至 Google 試算表 */
+    async function pushLocalToCloud(silent = false) {
+      if (!syncConfig.url) {
+        if (!silent) showToast('請先填入 Google Apps Script 網址並儲存', 'warning');
+        return false;
+      }
+      if (navigator.onLine === false) {
+        syncRuntime.pendingUpload = true;
+        setSyncStatus('offline', '網路離線中，將於恢復連線後自動上傳');
+        if (!silent) showToast('目前處於離線狀態，無法上傳至試算表', 'warning');
+        return false;
+      }
+
+      setSyncStatus('syncing');
+      try {
+        const result = await gasPost(syncConfig.url, syncConfig.token, appState);
+        if (!result || !result.ok) {
+          throw new Error((result && result.error) || '雲端拒絕寫入');
+        }
+        syncRuntime.pendingUpload = false;
+        syncConfig.lastSyncAt = Date.now();
+        saveSyncConfig();
+        setSyncStatus('synced');
+        if (!silent) showToast('已成功將最新資料推送至 Google 試算表！');
+        return true;
+      } catch (err) {
+        console.error('推送雲端失敗:', err);
+        syncRuntime.pendingUpload = true;
+        setSyncStatus('error', err.message || '無法連線至 Google 試算表');
+        if (!silent) showToast(`推送失敗：${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    /**
+     * 智慧雙向同步（mode: 'auto' | 'manual' | 'bind'）
+     * - 比對雲端與本機 updatedAt 時間戳，自動採用較新的一方
+     * - 若雲端為空，安全上傳本機資料（絕不以空白覆蓋本機）
+     */
+    async function syncWithGoogleSheets(mode = 'manual') {
+      if (!syncConfig.url) {
+        if (mode === 'manual') showToast('請先填入 Google Apps Script 網址並測試連線', 'warning');
+        return;
+      }
+      if (syncRuntime.inFlight) return;
+      if (navigator.onLine === false) {
+        setSyncStatus('offline', '目前處於離線狀態');
+        if (mode === 'manual') showToast('目前離線中，無法連線 Google 試算表', 'warning');
+        return;
+      }
+
+      syncRuntime.inFlight = true;
+      setSyncStatus('syncing');
+
+      try {
+        const res = await gasGet(syncConfig.url, syncConfig.token, 'get');
+        if (!res || !res.ok) {
+          throw new Error((res && res.error) || '雲端回傳錯誤');
+        }
+
+        const localTs = parseTimestamp(appState.updatedAt);
+        const cloudHasData = Boolean(res.hasData && res.data && typeof res.data === 'object');
+
+        // 情況 1：雲端尚無資料 -> 安全上傳本機資料，絕不清空本機
+        if (!cloudHasData) {
+          const pushed = await gasPost(syncConfig.url, syncConfig.token, appState);
+          if (!pushed || !pushed.ok) throw new Error((pushed && pushed.error) || '初始化雲端資料失敗');
+          syncRuntime.pendingUpload = false;
+          syncConfig.lastSyncAt = Date.now();
+          saveSyncConfig();
+          setSyncStatus('synced');
+          showToast(mode === 'auto'
+            ? '雲端試算表為空，已自動將本機持股備份至試算表'
+            : '雲端尚無資料，已安全將本機資料上傳至 Google 試算表'
+          );
+          return;
+        }
+
+        const cloudState = sanitizeState(res.data);
+        const cloudTs = parseTimestamp(res.updatedAt || cloudState.updatedAt);
+        const cloudIsEffectivelyEmpty = cloudState.holdings.length === 0 && cloudState.cashHistory.length === 0 && cloudState.cash === 0 && cloudTs === 0;
+
+        // 安全防護：絕不用無時間戳的空雲端資料覆蓋本機
+        if (cloudIsEffectivelyEmpty) {
+          const pushed = await gasPost(syncConfig.url, syncConfig.token, appState);
+          if (!pushed || !pushed.ok) throw new Error((pushed && pushed.error) || '上傳本機資料失敗');
+          syncConfig.lastSyncAt = Date.now();
+          saveSyncConfig();
+          setSyncStatus('synced');
+          if (mode !== 'auto') showToast('已將本機資料同步至試算表');
+          return;
+        }
+
+        // 情況 2：雲端比本機新（或剛綁定新裝置且本機仍是初始種子資料）
+        if (cloudTs > localTs || (mode === 'bind' && localTs === DEFAULT_SEED_TIMESTAMP)) {
+          cloudState.updatedAt = cloudTs || Date.now();
+          persistLocalOnly(cloudState);
+          renderAll();
+          syncRuntime.pendingUpload = false;
+          syncConfig.lastSyncAt = Date.now();
+          saveSyncConfig();
+          setSyncStatus('synced');
+          showToast('已自動從 Google 試算表同步最新資料');
+          return;
+        }
+
+        // 情況 3：本機比雲端新（或有離線待上傳佇列） -> 推送本機至雲端
+        if (localTs > cloudTs || syncRuntime.pendingUpload) {
+          const pushed = await gasPost(syncConfig.url, syncConfig.token, appState);
+          if (!pushed || !pushed.ok) throw new Error((pushed && pushed.error) || '上傳失敗');
+          syncRuntime.pendingUpload = false;
+          syncConfig.lastSyncAt = Date.now();
+          saveSyncConfig();
+          setSyncStatus('synced');
+          if (mode !== 'auto') showToast('偵測到本機資料較新，已自動更新至 Google 試算表');
+          return;
+        }
+
+        // 情況 4：兩邊時間戳一致 -> 已是最新
+        syncConfig.lastSyncAt = Date.now();
+        saveSyncConfig();
+        setSyncStatus('synced');
+        if (mode === 'manual') showToast('本機與 Google 試算表已是最新同步狀態！');
+      } catch (err) {
+        console.error('雙向同步失敗:', err);
+        setSyncStatus('error', err.message || '連線失敗');
+        if (mode !== 'auto') showToast(`同步失敗：${err.message}`, 'error');
+      } finally {
+        syncRuntime.inFlight = false;
+      }
+    }
+
+    /** 儲存設定並測試連線 */
+    async function saveAndTestGoogleSync() {
+      const url = document.getElementById('gsync-url-input').value.trim();
+      const token = document.getElementById('gsync-token-input').value.trim();
+      const autoSync = document.getElementById('gsync-auto-checkbox').checked;
+
+      if (!url) {
+        syncConfig.url = '';
+        syncConfig.token = '';
+        syncConfig.autoSync = autoSync;
+        syncConfig.lastSyncAt = 0;
+        saveSyncConfig();
+        setSyncStatus('local');
+        showToast('已清除雲端設定，恢復為純本機模式', 'info');
+        return;
+      }
+
+      if (!isValidGasUrl(url)) {
+        showToast('網址格式不正確，應為 https://script.google.com/macros/s/.../exec', 'error');
+        return;
+      }
+
+      syncConfig.url = url;
+      syncConfig.token = token;
+      syncConfig.autoSync = autoSync;
+      saveSyncConfig();
+
+      setSyncStatus('syncing');
+      try {
+        const res = await gasGet(url, token, 'ping');
+        if (!res || !res.ok) {
+          throw new Error((res && res.error) || '連線驗證失敗');
+        }
+        setSyncStatus('synced');
+        showToast('連線測試成功！正在為你執行首次雙向同步...');
+        await syncWithGoogleSheets('manual');
+      } catch (err) {
+        setSyncStatus('error', err.message);
+        showToast(`連線測試失敗：${err.message}`, 'error');
+      }
+    }
+
+    /** 強制從雲端拉取（先跳出確認視窗） */
+    function confirmForcePullFromCloud() {
+      if (!syncConfig.url) {
+        showToast('請先設定並儲存 Google Apps Script 網址', 'warning');
+        return;
+      }
+      openModal({
+        title: '確認強制從雲端拉取',
+        bodyHtml: `
+          <p>確定要從 Google 試算表強制下載資料，並<strong>覆蓋目前這台裝置的本機資料</strong>嗎？</p>
+          <p class="text-xs text-slate-500">若雲端試算表目前是空白的，系統會自動阻擋覆蓋，確保本機資料安全。</p>
+        `,
+        confirmText: '確定拉取並覆蓋',
+        onConfirm: () => {
+          forcePullFromCloud();
+        }
+      });
+    }
+
+    async function forcePullFromCloud() {
+      setSyncStatus('syncing');
+      try {
+        const res = await gasGet(syncConfig.url, syncConfig.token, 'get');
+        if (!res || !res.ok) throw new Error((res && res.error) || '讀取雲端失敗');
+        if (!res.hasData || !res.data) {
+          setSyncStatus('synced');
+          showToast('雲端試算表目前沒有資料，已取消覆蓋以保護本機資料', 'warning');
+          return;
+        }
+        const cloudState = sanitizeState(res.data);
+        cloudState.updatedAt = parseTimestamp(res.updatedAt || cloudState.updatedAt) || Date.now();
+        persistLocalOnly(cloudState);
+        renderAll();
+        syncRuntime.pendingUpload = false;
+        syncConfig.lastSyncAt = Date.now();
+        saveSyncConfig();
+        setSyncStatus('synced');
+        showToast('已強制從 Google 試算表拉取並還原資料！');
+      } catch (err) {
+        setSyncStatus('error', err.message);
+        showToast(`拉取失敗：${err.message}`, 'error');
+      }
+    }
+
+    /** 強制推送至雲端（先跳出確認視窗） */
+    function confirmForcePushToCloud() {
+      if (!syncConfig.url) {
+        showToast('請先設定並儲存 Google Apps Script 網址', 'warning');
+        return;
+      }
+      openModal({
+        title: '確認強制推送至雲端',
+        bodyHtml: `
+          <p>確定要將目前這台裝置的 <strong>${appState.holdings.length} 檔持股</strong> 與 <strong>${formatTWD(appState.cash)} 流動資金</strong> 強制寫入並覆蓋 Google 試算表嗎？</p>
+        `,
+        confirmText: '確定強制推送',
+        onConfirm: () => {
+          appState.updatedAt = Date.now();
+          persistLocalOnly(appState);
+          pushLocalToCloud(false);
+        }
+      });
+    }
+
+    /** 複製其他裝置快速綁定連結（#gsync=<base64>） */
+    function copyQuickBindLink() {
+      const url = document.getElementById('gsync-url-input').value.trim() || syncConfig.url;
+      const token = document.getElementById('gsync-token-input').value.trim() || syncConfig.token;
+      if (!isValidGasUrl(url)) {
+        showToast('請先填入有效的 Google Apps Script 網址並儲存', 'warning');
+        return;
+      }
+      const encoded = encodeBase64Url({ u: url, t: token });
+      const baseUrl = window.location.href.split('#')[0];
+      const bindStr = window.location.protocol === 'file:'
+        ? `#gsync=${encoded}`
+        : `${baseUrl}#gsync=${encoded}`;
+
+      const ok = copyTextToClipboard(bindStr);
+      if (ok) {
+        showToast(window.location.protocol === 'file:'
+          ? '已複製快速綁定碼！請在手機開啟本工具後貼入綁定框'
+          : '已複製跨裝置快速綁定連結！在手機打開即可自動完成同步'
+        );
+      } else {
+        showToast('剪貼簿權限受限，請手動複製設定網址', 'warning');
+      }
+    }
+
+    /** 貼上其他裝置快速綁定連結或綁定碼 */
+    function applyPastedQuickBind() {
+      const raw = document.getElementById('gsync-bind-paste-input').value.trim();
+      if (!raw) {
+        showToast('請先貼上 #gsync= 綁定連結或綁定碼', 'warning');
+        return;
+      }
+      const ok = applyGsyncEncodedString(raw);
+      if (ok) {
+        document.getElementById('gsync-bind-paste-input').value = '';
+      }
+    }
+
+    function applyGsyncEncodedString(rawStr) {
+      try {
+        let encoded = String(rawStr || '').trim();
+        if (encoded.includes('#gsync=')) {
+          encoded = encoded.split('#gsync=')[1].trim();
+        }
+        const payload = decodeBase64Url(encoded);
+        if (!payload || !isValidGasUrl(payload.u)) {
+          throw new Error('綁定碼內未包含有效的 Apps Script 網址');
+        }
+        syncConfig.url = payload.u.trim();
+        syncConfig.token = String(payload.t || '').trim();
+        syncConfig.autoSync = true;
+        saveSyncConfig();
+        populateSyncSettingsInputs();
+        showToast('已自動套用 Google 試算表綁定設定，正在拉取最新資料...', 'info');
+        syncWithGoogleSheets('bind');
+        return true;
+      } catch (err) {
+        showToast(`快速綁定失敗：${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const ok = copyTextToClipboard(APPS_SCRIPT_TEMPLATE);
+      showToast(ok ? '已複製完整 Google Apps Script 程式碼！' : '複製失敗，請從下方黑色程式碼框全選複製', ok ? 'success' : 'warning');
+    }
+
+    function populateSyncSettingsInputs() {
+      const urlEl = document.getElementById('gsync-url-input');
+      const tokenEl = document.getElementById('gsync-token-input');
+      const autoEl = document.getElementById('gsync-auto-checkbox');
+      if (urlEl) urlEl.value = syncConfig.url || '';
+      if (tokenEl) tokenEl.value = syncConfig.token || '';
+      if (autoEl) autoEl.checked = syncConfig.autoSync !== false;
+    }
+
+    /* ============================================================
+     * 7. Toast 與美化 Modal 系統
+     * ============================================================ */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-[#1E293B] text-white border-slate-700',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error:   'bg-[#DC2626] text-white border-rose-500',
+        info:    'bg-[#2563EB] text-white border-blue-500'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium shadow-lg border flex items-center justify-between gap-2 animate-fade-up ${styles[type] || styles.success}`;
+      el.innerHTML = `<span class="break-words">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.25s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 260);
+      }, 3400);
+    }
+
+    function openModal({ title, bodyHtml, confirmText = '確定', cancelText = '取消', confirmVariant = 'primary', onConfirm }) {
+      const modal = document.getElementById('app-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      const footerEl = document.getElementById('modal-footer');
+      footerEl.innerHTML = '';
+
+      if (cancelText) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = cancelText;
+        btn.className = 'min-h-[44px] px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-base transition-colors';
+        btn.onclick = closeModal;
+        footerEl.appendChild(btn);
+      }
+      if (confirmText) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = confirmText;
+        btn.className = `min-h-[44px] px-5 py-2 rounded-xl font-semibold text-base shadow-sm transition-colors ${
+          confirmVariant === 'danger' ? 'bg-[#DC2626] hover:bg-rose-700 text-white' : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+        }`;
+        btn.onclick = () => {
+          if (typeof onConfirm === 'function') {
+            if (onConfirm() === false) return;
+          }
+          closeModal();
+        };
+        footerEl.appendChild(btn);
+      }
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('app-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    /* ============================================================
+     * 8. 分頁切換與整體畫面渲染
+     * ============================================================ */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['holdings', 'cash', 'backup'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const active = t === tabName;
+        if (sec) sec.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.className = active
+            ? 'min-h-[44px] px-1 py-2 text-[13px] sm:text-sm font-bold border-b-2 border-[#2563EB] text-[#2563EB] transition-colors text-center leading-tight break-words'
+            : 'min-h-[44px] px-1 py-2 text-[13px] sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-[#1E293B] transition-colors text-center leading-tight break-words';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      renderHoldingsTab();
+      renderCashTab();
+      updateStorageIndicators();
+      renderSyncUI();
+    }
+
+    /* ============================================================
+     * 9. 分頁 1：持股儀表板、配置比例與持股卡片操作
+     * ============================================================ */
+    function setHoldingsFilter(filter) {
+      holdingsFilter = filter;
+      ['all', 'dividend', 'market'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (!btn) return;
+        const active = f === filter;
+        btn.className = active
+          ? 'min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-[#2563EB] shadow-sm transition-all'
+          : 'min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-[#1E293B] transition-all';
+      });
+      renderHoldingsListOnly();
+    }
+
+    function renderHoldingsTab() {
+      const holdings = appState.holdings || [];
+      const cash = safeNum(appState.cash, 0);
+
+      let totalMV = 0, totalCost = 0;
+      let divMV = 0, divCost = 0, divCount = 0;
+      let mktMV = 0, mktCost = 0, mktCount = 0;
+
+      for (const h of holdings) {
+        const mv = safeNum(h.shares) * safeNum(h.currentPrice);
+        const cost = safeNum(h.totalCost);
+        totalMV += mv;
+        totalCost += cost;
+        if (h.category === 'dividend') {
+          divMV += mv; divCost += cost; divCount++;
+        } else {
+          mktMV += mv; mktCost += cost; mktCount++;
+        }
+      }
+
+      const netWorth = totalMV + cash;
+      const totalPL = totalMV - totalCost;
+      const totalPLPct = totalCost > 0 ? (totalPL / totalCost) * 100 : 0;
+
+      document.getElementById('summary-net-worth').textContent = formatTWD(netWorth);
+      const cashEl = document.getElementById('summary-cash');
+      cashEl.textContent = formatTWD(cash);
+      cashEl.className = `text-base sm:text-lg font-bold num-mono mt-0.5 ${cash < 0 ? 'text-[#DC2626]' : 'text-[#1E293B]'}`;
+
+      document.getElementById('summary-total-mv').textContent = formatTWD(totalMV);
+      document.getElementById('summary-total-cost').textContent = formatTWD(totalCost);
+
+      // 台灣股市慣例：正損益紅 #DC2626、負損益綠 #16A34A
+      const plEl = document.getElementById('summary-total-pl');
+      const plPctEl = document.getElementById('summary-total-pl-pct');
+      plEl.textContent = formatTWD(totalPL, true);
+      plPctEl.textContent = formatPercent(totalPLPct, true);
+      if (totalPL > 0) {
+        plEl.className = 'text-base sm:text-lg font-bold num-mono text-[#DC2626]';
+        plPctEl.className = 'text-xs font-semibold px-1.5 py-0.5 rounded-md num-mono bg-rose-50 text-[#DC2626]';
+      } else if (totalPL < 0) {
+        plEl.className = 'text-base sm:text-lg font-bold num-mono text-[#16A34A]';
+        plPctEl.className = 'text-xs font-semibold px-1.5 py-0.5 rounded-md num-mono bg-emerald-50 text-[#16A34A]';
+      } else {
+        plEl.className = 'text-base sm:text-lg font-bold num-mono text-slate-600';
+        plPctEl.className = 'text-xs font-semibold px-1.5 py-0.5 rounded-md num-mono bg-slate-200 text-slate-600';
+      }
+
+      const divPct = totalMV > 0 ? (divMV / totalMV) * 100 : 0;
+      const mktPct = totalMV > 0 ? (mktMV / totalMV) * 100 : 0;
+
+      document.getElementById('ratio-bar-dividend').style.width = `${divPct.toFixed(2)}%`;
+      document.getElementById('ratio-bar-market').style.width = `${mktPct.toFixed(2)}%`;
+      document.getElementById('ratio-dividend-pct').textContent = `${divPct.toFixed(1)}%`;
+      document.getElementById('ratio-dividend-mv').textContent = formatTWD(divMV);
+      document.getElementById('ratio-dividend-cost').textContent = formatTWD(divCost);
+      document.getElementById('ratio-dividend-count').textContent = `${divCount} 檔`;
+
+      document.getElementById('ratio-market-pct').textContent = `${mktPct.toFixed(1)}%`;
+      document.getElementById('ratio-market-mv').textContent = formatTWD(mktMV);
+      document.getElementById('ratio-market-cost').textContent = formatTWD(mktCost);
+      document.getElementById('ratio-market-count').textContent = `${mktCount} 檔`;
+
+      document.getElementById('filter-all').textContent = `全部(${holdings.length})`;
+      document.getElementById('filter-dividend').textContent = `配息型(${divCount})`;
+      document.getElementById('filter-market').textContent = `市值型(${mktCount})`;
+
+      renderHoldingsListOnly();
+    }
+
+    function renderHoldingsListOnly() {
+      const container = document.getElementById('holdings-list');
+      if (!container) return;
+
+      const filtered = (appState.holdings || []).filter(h => {
+        if (holdingsFilter === 'dividend') return h.category === 'dividend';
+        if (holdingsFilter === 'market') return h.category === 'market';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-slate-500 text-sm">
+            此分類目前沒有持股，點擊上方「＋ 新增持股 / 上傳買入紀錄」即可新增。
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...filtered].sort((a, b) =>
+        (safeNum(b.shares) * safeNum(b.currentPrice)) - (safeNum(a.shares) * safeNum(a.currentPrice))
+      );
+
+      container.innerHTML = sorted.map(h => {
+        const shares = safeNum(h.shares);
+        const price = safeNum(h.currentPrice);
+        const cost = safeNum(h.totalCost);
+        const mv = shares * price;
+        const avgCost = shares > 0 ? cost / shares : 0;
+        const pl = mv - cost;
+        const plPct = cost > 0 ? (pl / cost) * 100 : 0;
+
+        const isDiv = h.category === 'dividend';
+        const catBadge = isDiv
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-[#059669] border border-emerald-200/70">配息型</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-[#4F46E5] border border-indigo-200/70">市值型</span>';
+
+        const divMonths = normalizeDividendMonths(h.dividendMonths);
+        const divTagClass = divMonths === '無配息'
+          ? 'bg-slate-100 text-slate-500'
+          : 'bg-amber-50 text-amber-800 border border-amber-200/70';
+
+        let plColor = 'text-slate-600';
+        let plPill = 'bg-slate-100 text-slate-600';
+        if (pl > 0) {
+          plColor = 'text-[#DC2626]';
+          plPill = 'bg-rose-50 text-[#DC2626]';
+        } else if (pl < 0) {
+          plColor = 'text-[#16A34A]';
+          plPill = 'bg-emerald-50 text-[#16A34A]';
+        }
+
+        const safeCode = escapeHtml(h.code);
+        return `
+          <article class="rounded-xl border border-slate-200/90 bg-white hover:border-blue-300 transition-colors p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-base sm:text-lg font-bold text-[#1E293B] num-mono">${safeCode}</span>
+                  <span class="text-sm sm:text-base font-semibold text-slate-700 break-words">${escapeHtml(h.name)}</span>
+                  ${catBadge}
+                </div>
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                  <span class="px-2 py-0.5 rounded-md font-medium ${divTagClass}">
+                    配息月份：${escapeHtml(divMonths)}
+                  </span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-[11px] text-slate-500">未實現損益</p>
+                <p class="text-sm sm:text-base font-bold num-mono ${plColor}">${formatTWD(pl, true)}</p>
+                <span class="inline-block text-xs font-semibold px-1.5 py-0.5 rounded-md num-mono ${plPill}">${formatPercent(plPct, true)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-3 text-sm">
+              <div class="min-w-0">
+                <p class="text-xs text-slate-500">持有股數</p>
+                <p class="font-semibold text-[#1E293B] num-mono mt-0.5">${formatShares(shares)} 股</p>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs text-slate-500">現價 / 平均成本</p>
+                <p class="font-semibold text-[#1E293B] num-mono mt-0.5">
+                  ${formatPrice(price)} <span class="text-xs font-normal text-slate-500">/ ${formatPrice(avgCost)}</span>
+                </p>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs text-slate-500">個股市值</p>
+                <p class="font-bold text-[#1E293B] num-mono mt-0.5">${formatTWD(mv)}</p>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs text-slate-500">個股成本</p>
+                <p class="font-semibold text-slate-700 num-mono mt-0.5">${formatTWD(cost)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onclick="openEditHoldingModal('${safeCode}')"
+                class="min-h-[44px] px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] text-sm font-semibold transition-colors"
+              >
+                編輯 / 更新市價
+              </button>
+              <button
+                type="button"
+                onclick="confirmDeleteHolding('${safeCode}')"
+                class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-[#DC2626] text-sm font-semibold transition-colors"
+              >
+                刪除
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /** 編輯 / 更新市價 Modal（現價置頂方便手機快速改價） */
+    function openEditHoldingModal(code) {
+      const item = appState.holdings.find(h => h.code === code);
+      if (!item) return;
+
+      openModal({
+        title: `編輯 / 更新市價 — ${item.code}`,
+        bodyHtml: `
+          <div class="space-y-3">
+            <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3">
+              <label for="edit-price" class="block text-sm font-bold text-[#2563EB] mb-1">最新市價（NT$）</label>
+              <input id="edit-price" type="number" inputmode="decimal" step="0.01" min="0" value="${safeNum(item.currentPrice)}" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-blue-300 bg-white outline-none focus:border-[#2563EB] num-mono font-bold text-lg" />
+            </div>
+            <div>
+              <label for="edit-name" class="block text-sm font-semibold text-slate-700 mb-1">股票名稱</label>
+              <input id="edit-name" type="text" value="${escapeHtml(item.name)}" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-[#2563EB]" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="edit-shares" class="block text-sm font-semibold text-slate-700 mb-1">持有股數</label>
+                <input id="edit-shares" type="number" inputmode="decimal" step="any" min="0" value="${safeNum(item.shares)}" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-[#2563EB] num-mono" />
+              </div>
+              <div>
+                <label for="edit-cost" class="block text-sm font-semibold text-slate-700 mb-1">總成本（NT$）</label>
+                <input id="edit-cost" type="number" inputmode="decimal" step="any" min="0" value="${safeNum(item.totalCost)}" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-[#2563EB] num-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="edit-category" class="block text-sm font-semibold text-slate-700 mb-1">種類</label>
+                <select id="edit-category" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB]">
+                  <option value="dividend" ${item.category === 'dividend' ? 'selected' : ''}>配息型</option>
+                  <option value="market" ${item.category === 'market' ? 'selected' : ''}>市值型</option>
+                </select>
+              </div>
+              <div>
+                <label for="edit-div-months" class="block text-sm font-semibold text-slate-700 mb-1">配息月份</label>
+                <input id="edit-div-months" type="text" value="${escapeHtml(item.dividendMonths === '無配息' ? '' : item.dividendMonths)}" placeholder="留空為無配息" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-[#2563EB]" />
+              </div>
+            </div>
+          </div>
+        `,
+        confirmText: '儲存並重算',
+        onConfirm: () => {
+          const price = Number(document.getElementById('edit-price').value);
+          const name = document.getElementById('edit-name').value.trim() || item.code;
+          const shares = Number(document.getElementById('edit-shares').value);
+          const cost = Number(document.getElementById('edit-cost').value);
+          const category = document.getElementById('edit-category').value === 'dividend' ? 'dividend' : 'market';
+          const divMonths = normalizeDividendMonths(document.getElementById('edit-div-months').value);
+
+          if (!Number.isFinite(price) || price < 0 || !Number.isFinite(shares) || shares < 0 || !Number.isFinite(cost) || cost < 0) {
+            showToast('市價、股數與總成本皆須為大於等於 0 的數字', 'error');
+            return false;
+          }
+
+          item.currentPrice = price;
+          item.name = name;
+          item.shares = shares;
+          item.totalCost = cost;
+          item.category = category;
+          item.dividendMonths = divMonths;
+
+          saveState();
+          renderAll();
+          showToast(`已更新 ${item.code} 市價與持股資訊`);
+        }
+      });
+
+      setTimeout(() => {
+        const el = document.getElementById('edit-price');
+        if (el) { el.focus(); el.select(); }
+      }, 60);
+    }
+
+    function confirmDeleteHolding(code) {
+      const item = appState.holdings.find(h => h.code === code);
+      if (!item) return;
+
+      openModal({
+        title: '確認刪除持股',
+        bodyHtml: `
+          <p>確定要刪除 <strong>${escapeHtml(item.code)} ${escapeHtml(item.name)}</strong>（${formatShares(item.shares)} 股）嗎？</p>
+          <p class="text-xs text-slate-500">刪除持股不會自動變動流動資金；若為賣出獲利了結，請記得至「流動資金歷史」新增一筆入帳。</p>
+        `,
+        confirmText: '確定刪除',
+        confirmVariant: 'danger',
+        onConfirm: () => {
+          appState.holdings = appState.holdings.filter(h => h.code !== code);
+          saveState();
+          renderAll();
+          showToast(`已刪除 ${code} 持股`);
+        }
+      });
+    }
+
+    /* ============================================================
+     * 10. 第二區塊：手動買入與截圖 OCR 多筆解析
+     * ============================================================ */
+    function openAddHoldingPanel() {
+      uploadPanelOpen = true;
+      document.getElementById('upload-panel-body').classList.remove('hidden');
+      document.getElementById('toggle-upload-panel-btn').textContent = '收合';
+      document.getElementById('add-holding-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleUploadPanel() {
+      uploadPanelOpen = !uploadPanelOpen;
+      document.getElementById('upload-panel-body').classList.toggle('hidden', !uploadPanelOpen);
+      document.getElementById('toggle-upload-panel-btn').textContent = uploadPanelOpen ? '收合' : '展開';
+    }
+
+    function switchUploadMode(mode) {
+      uploadMode = mode;
+      const isManual = mode === 'manual';
+      document.getElementById('panel-manual').classList.toggle('hidden', !isManual);
+      document.getElementById('panel-ocr').classList.toggle('hidden', isManual);
+      document.getElementById('mode-btn-manual').className = isManual
+        ? 'min-h-[44px] rounded-lg text-sm sm:text-base font-semibold bg-white text-[#2563EB] shadow-sm transition-all px-2'
+        : 'min-h-[44px] rounded-lg text-sm sm:text-base font-medium text-slate-600 hover:text-[#1E293B] transition-all px-2';
+      document.getElementById('mode-btn-ocr').className = !isManual
+        ? 'min-h-[44px] rounded-lg text-sm sm:text-base font-semibold bg-white text-[#2563EB] shadow-sm transition-all px-2'
+        : 'min-h-[44px] rounded-lg text-sm sm:text-base font-medium text-slate-600 hover:text-[#1E293B] transition-all px-2';
+    }
+
+    function estimateFeeByAmount(amount) {
+      const n = safeNum(amount, 0);
+      if (n <= 0) return 0;
+      return Math.max(1, Math.floor(n * 0.001425));
+    }
+
+    function handleManualCodeInput(rawVal) {
+      const code = normalizeCode(rawVal);
+      const existing = appState.holdings.find(h => h.code === code);
+      const dict = ETF_DICTIONARY[code];
+      const hintEl = document.getElementById('m-category-hint');
+
+      if (existing) {
+        document.getElementById('m-name').value = existing.name;
+        document.getElementById('m-div-months').value = existing.dividendMonths === '無配息' ? '' : existing.dividendMonths;
+        document.getElementById('m-category').value = existing.category;
+        hintEl.textContent = `已帶入現有庫存設定（${existing.category === 'dividend' ? '配息型' : '市值型'}），可手動修改`;
+        hintEl.classList.remove('hidden');
+      } else if (dict) {
+        document.getElementById('m-name').value = dict.name;
+        document.getElementById('m-div-months').value = dict.dividendMonths === '無配息' ? '' : dict.dividendMonths;
+        hintEl.textContent = `參考分類：${dict.category === 'dividend' ? '配息型' : '市值型'}（請自行於上方確認種類）`;
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
+    }
+
+    function handleManualAmountInput(val) {
+      if (manualFeeDirty) return;
+      const amt = Number(val);
+      document.getElementById('m-fee').value = (Number.isFinite(amt) && amt > 0) ? estimateFeeByAmount(amt) : 0;
+    }
+
+    function markManualFeeDirty() {
+      manualFeeDirty = true;
+    }
+
+    function estimateManualFee(force = false) {
+      const amt = Number(document.getElementById('m-amount').value);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        if (force) showToast('請先輸入成交金額再估算手續費', 'warning');
+        return;
+      }
+      manualFeeDirty = false;
+      document.getElementById('m-fee').value = estimateFeeByAmount(amt);
+    }
+
+    function readManualRecord() {
+      const code = normalizeCode(document.getElementById('m-code').value);
+      const dict = ETF_DICTIONARY[code];
+      const name = document.getElementById('m-name').value.trim() || (dict ? dict.name : code);
+      const shares = Number(document.getElementById('m-shares').value);
+      const amount = Number(document.getElementById('m-amount').value);
+      const feeRaw = document.getElementById('m-fee').value.trim();
+      const fee = feeRaw === '' ? 0 : Number(feeRaw);
+      const date = document.getElementById('m-date').value || getTodayStr();
+      const category = document.getElementById('m-category').value === 'dividend' ? 'dividend' : 'market';
+      const dividendMonths = normalizeDividendMonths(
+        document.getElementById('m-div-months').value || (dict ? dict.dividendMonths : '')
+      );
+
+      if (!code) { showToast('請輸入股票代號（如 00919）', 'error'); return null; }
+      if (!Number.isFinite(shares) || shares <= 0) { showToast('請輸入大於 0 的股數', 'error'); return null; }
+      if (!Number.isFinite(amount) || amount < 0) { showToast('請輸入有效的成交金額', 'error'); return null; }
+      if (!Number.isFinite(fee) || fee < 0) { showToast('手續費不可小於 0', 'error'); return null; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showToast('請選擇有效的日期', 'error'); return null; }
+
+      return { id: generateId('rec'), code, name, shares, amount, fee, date, category, dividendMonths };
+    }
+
+    function resetManualForm() {
+      document.getElementById('m-code').value = '';
+      document.getElementById('m-name').value = '';
+      document.getElementById('m-shares').value = '';
+      document.getElementById('m-amount').value = '';
+      document.getElementById('m-fee').value = '0';
+      document.getElementById('m-date').value = getTodayStr();
+      document.getElementById('m-div-months').value = '';
+      document.getElementById('m-category-hint').classList.add('hidden');
+      manualFeeDirty = false;
+    }
+
+    function submitManualHolding() {
+      const rec = readManualRecord();
+      if (!rec) return;
+      applyBuyRecords([rec]);
+      resetManualForm();
+    }
+
+    function addManualToBatch() {
+      const rec = readManualRecord();
+      if (!rec) return;
+      pendingBatch.push(rec);
+      resetManualForm();
+      renderPendingBatch();
+      showToast(`已將 ${rec.code} 加入多筆核對清單`);
+    }
+
+    /** 套用一筆或多筆買入紀錄：更新持股、扣除流動資金、寫入流水帳並觸發自動同步 */
+    function applyBuyRecords(records) {
+      if (!Array.isArray(records) || records.length === 0) return;
+
+      let totalDeductAll = 0;
+      const nowBase = Date.now();
+
+      records.forEach((rec, idx) => {
+        const code = normalizeCode(rec.code);
+        const dict = ETF_DICTIONARY[code];
+        const name = String(rec.name || (dict ? dict.name : code)).trim();
+        const shares = safeNum(rec.shares);
+        const amount = safeNum(rec.amount);
+        const fee = safeNum(rec.fee);
+        const totalOutlay = amount + fee;
+        const unitPrice = shares > 0 && amount > 0 ? Number((amount / shares).toFixed(2)) : 0;
+        const category = rec.category === 'dividend' ? 'dividend' : 'market';
+        const divMonths = normalizeDividendMonths(rec.dividendMonths);
+
+        const existing = appState.holdings.find(h => h.code === code);
+        if (existing) {
+          existing.shares = Number((safeNum(existing.shares) + shares).toFixed(4));
+          existing.totalCost = safeNum(existing.totalCost) + totalOutlay;
+          if (unitPrice > 0) existing.currentPrice = unitPrice;
+          existing.category = category;
+          if (divMonths !== '無配息' || existing.dividendMonths === '無配息') {
+            existing.dividendMonths = divMonths;
+          }
+          if (name && name !== code) existing.name = name;
+        } else {
+          appState.holdings.push({
+            code,
+            name,
+            category,
+            shares,
+            totalCost: totalOutlay,
+            currentPrice: unitPrice > 0 ? unitPrice : 0,
+            dividendMonths: divMonths
+          });
+        }
+
+        appState.cash = safeNum(appState.cash) - totalOutlay;
+        totalDeductAll += totalOutlay;
+
+        const fmtTotal = Math.round(totalOutlay).toLocaleString('zh-TW');
+        const fmtAmt = Math.round(amount).toLocaleString('zh-TW');
+        const fmtFee = Math.round(fee).toLocaleString('zh-TW');
+
+        appState.cashHistory.push({
+          id: generateId('buy'),
+          date: rec.date || getTodayStr(),
+          amount: -totalOutlay,
+          description: `購買 ${code}（${formatShares(shares)}股），總金額 NT$${fmtTotal}（成交 ${fmtAmt} + 手續費 ${fmtFee}）`,
+          createdAt: nowBase + idx
+        });
+      });
+
+      saveState();
+      renderAll();
+
+      showToast(
+        appState.cash < 0
+          ? `已匯入 ${records.length} 筆買入（扣款 ${formatTWD(totalDeductAll)}，提醒：流動資金已為負值）`
+          : `已成功匯入 ${records.length} 筆買入，扣除流動資金 ${formatTWD(totalDeductAll)}`,
+        appState.cash < 0 ? 'warning' : 'success'
+      );
+    }
+
+    /* ============================================================
+     * 11. 截圖上傳、Canvas 最佳化、Tesseract.js OCR 與多筆解析
+     * ============================================================ */
+    function handleImageSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('請選擇圖片檔案（JPG、PNG、WEBP）', 'error');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        ocrSelectedImageDataUrl = e.target.result;
+        document.getElementById('ocr-preview-img').src = ocrSelectedImageDataUrl;
+        document.getElementById('ocr-preview-wrap').classList.remove('hidden');
+      };
+      reader.onerror = () => showToast('圖片讀取失敗，請重新選擇', 'error');
+      reader.readAsDataURL(file);
+    }
+
+    function clearOcrImage() {
+      ocrSelectedImageDataUrl = null;
+      document.getElementById('ocr-file-input').value = '';
+      document.getElementById('ocr-preview-img').src = '';
+      document.getElementById('ocr-preview-wrap').classList.add('hidden');
+      document.getElementById('ocr-progress-box').classList.add('hidden');
+      document.getElementById('ocr-raw-details').classList.add('hidden');
+    }
+
+    /** 載入範例多筆辨識結果，方便快速體驗多筆匯入扣款流程 */
+    function loadSampleOcrRecords() {
+      const today = getTodayStr();
+      const samples = [
+        {
+          id: generateId('sample'),
+          code: '00919',
+          name: '群益台灣精選高息',
+          shares: 1000,
+          amount: 28900,
+          fee: 41,
+          date: today,
+          category: 'dividend',
+          dividendMonths: '3、6、9、12月'
+        },
+        {
+          id: generateId('sample'),
+          code: '00713',
+          name: '元大台灣高息低波',
+          shares: 500,
+          amount: 30000,
+          fee: 42,
+          date: today,
+          category: 'dividend',
+          dividendMonths: '3、6、9、12月'
+        },
+        {
+          id: generateId('sample'),
+          code: '00878',
+          name: '國泰永續高股息',
+          shares: 700,
+          amount: 20650,
+          fee: 29,
+          date: today,
+          category: 'dividend',
+          dividendMonths: '2、5、8、11月'
+        }
+      ];
+      pendingBatch = pendingBatch.concat(samples);
+      renderPendingBatch();
+      showToast('已載入 3 筆範例辨識紀錄至下方核對清單！', 'info');
+    }
+
+    function loadTesseractLibrary() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractLoadPromise) return tesseractLoadPromise;
+      tesseractLoadPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = TESSERACT_CDN;
+        s.async = true;
+        s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR 引擎初始化失敗'));
+        s.onerror = () => { tesseractLoadPromise = null; reject(new Error('無法載入 jsDelivr OCR 套件（請檢查網路）')); };
+        document.head.appendChild(s);
+      });
+      return tesseractLoadPromise;
+    }
+
+    function preprocessImageForOCR(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = img.width < 1200 ? Math.min(2, 1400 / Math.max(1, img.width)) : Math.min(1, 2000 / img.width);
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            let lumSum = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              lumSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            }
+            const isDark = (lumSum / (data.length / 4)) < 115;
+            const contrast = 1.45;
+            const intercept = 128 * (1 - contrast);
+
+            for (let i = 0; i < data.length; i += 4) {
+              let g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              if (isDark) g = 255 - g;
+              g = Math.max(0, Math.min(255, g * contrast + intercept));
+              data[i] = data[i + 1] = data[i + 2] = g;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => reject(new Error('圖片解碼失敗'));
+        img.src = dataUrl;
+      });
+    }
+
+    function updateOcrProgress(text, ratio) {
+      document.getElementById('ocr-progress-box').classList.remove('hidden');
+      const pct = Math.max(0, Math.min(100, Math.round(safeNum(ratio) * 100)));
+      document.getElementById('ocr-status-text').textContent = text;
+      document.getElementById('ocr-progress-pct').textContent = `${pct}%`;
+      document.getElementById('ocr-progress-bar').style.width = `${pct}%`;
+    }
+
+    async function runScreenshotOCR() {
+      if (!ocrSelectedImageDataUrl) {
+        showToast('請先上傳券商交易截圖', 'warning');
+        return;
+      }
+      const btn = document.getElementById('ocr-start-btn');
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+
+      try {
+        updateOcrProgress('載入免費瀏覽器端 OCR 引擎...', 0.08);
+        const Tesseract = await loadTesseractLibrary();
+
+        updateOcrProgress('進行截圖高對比前處理...', 0.18);
+        const processed = await preprocessImageForOCR(ocrSelectedImageDataUrl);
+
+        let worker = null;
+        const logger = (m) => {
+          if (!m) return;
+          const labels = {
+            'loading tesseract core': '載入 OCR 核心...',
+            'initializing tesseract': '初始化辨識器...',
+            'loading language traineddata': '下載繁中/英文辨識模型（首次需數秒）...',
+            'initializing api': '啟動辨識引擎...',
+            'recognizing text': '正在解析截圖中的多筆 ETF 紀錄...'
+          };
+          const progress = m.status === 'recognizing text'
+            ? 0.4 + safeNum(m.progress) * 0.58
+            : 0.2 + safeNum(m.progress) * 0.2;
+          updateOcrProgress(labels[m.status] || m.status || '辨識中...', progress);
+        };
+
+        try {
+          worker = await Tesseract.createWorker('chi_tra+eng', 1, { logger });
+        } catch (langErr) {
+          updateOcrProgress('繁中模型載入逾時，自動降級英數模式辨識...', 0.3);
+          worker = await Tesseract.createWorker('eng', 1, { logger });
+        }
+
+        const { data } = await worker.recognize(processed);
+        const rawText = (data && data.text) ? data.text : '';
+        await worker.terminate();
+
+        updateOcrProgress('辨識完成！正在萃取多筆 ETF 欄位...', 1);
+        document.getElementById('ocr-raw-text').textContent = rawText.trim() || '（未辨識到文字）';
+        document.getElementById('ocr-raw-details').classList.remove('hidden');
+
+        const parsed = parseBrokerText(rawText);
+        if (parsed.length > 0) {
+          pendingBatch = pendingBatch.concat(parsed);
+          renderPendingBatch();
+          showToast(`成功解析 ${parsed.length} 筆 ETF 買入紀錄，請核對後一鍵匯入！`);
+        } else {
+          document.getElementById('ocr-text-fallback-details').open = true;
+          document.getElementById('fallback-broker-text').value = rawText.trim();
+          showToast('截圖內未自動偵測到標準 ETF 代號，可於備援框微調或手動新增', 'warning');
+        }
+      } catch (err) {
+        console.error('OCR 錯誤:', err);
+        updateOcrProgress('OCR 載入失敗（離線或網路受限），請使用下方文字備援或手動輸入', 0);
+        document.getElementById('ocr-text-fallback-details').open = true;
+        showToast('無法載入線上 OCR 模型，已開啟離線文字貼上備援', 'warning');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+    }
+
+    function parseBrokerText(rawText) {
+      if (!rawText || !rawText.trim()) return [];
+      const normalized = rawText
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[Ａ-Ｚａ-ｚ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/，/g, ',')
+        .replace(/：/g, ':')
+        .replace(/[|｜]/g, ' ')
+        .replace(/\b[Oo0]{2}(\d{2,4}[A-Za-z]?)\b/g, '00$1');
+
+      const lines = normalized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const defaultDate = extractDateFromText(normalized) || getTodayStr();
+      const nameLookup = Object.entries(ETF_DICTIONARY).map(([code, info]) => ({
+        code,
+        name: info.name,
+        shortKey: info.name.replace(/^(元大|國泰|群益|富邦|復華|中信|凱基|統一|野村|大華|主動)/, '')
+      }));
+
+      const hits = [];
+      const codeRegex = /(?:^|[^\dA-Z])(00\d{2,4}[A-Z]?)(?![\dA-Z])/gi;
+
+      lines.forEach((line, lineIdx) => {
+        const lineCodes = new Set();
+        let m;
+        codeRegex.lastIndex = 0;
+        while ((m = codeRegex.exec(line)) !== null) {
+          const code = normalizeCode(m[1]);
+          if (code.length >= 4 && code.length <= 6) lineCodes.add(code);
+        }
+        if (lineCodes.size === 0) {
+          const compact = line.replace(/\s+/g, '');
+          for (const item of nameLookup) {
+            if (compact.includes(item.name) || (item.shortKey.length >= 4 && compact.includes(item.shortKey))) {
+              lineCodes.add(item.code);
+              break;
+            }
+          }
+        }
+        lineCodes.forEach(code => hits.push({ code, lineIdx }));
+      });
+
+      if (hits.length === 0) return [];
+
+      const results = [];
+      for (let i = 0; i < hits.length; i++) {
+        const cur = hits[i];
+        const nextIdx = i + 1 < hits.length ? hits[i + 1].lineIdx : Math.min(lines.length, cur.lineIdx + 3);
+        const endIdx = Math.min(lines.length, Math.max(cur.lineIdx + 1, Math.min(nextIdx, cur.lineIdx + 3)));
+        const chunk = lines.slice(cur.lineIdx, endIdx).join(' ');
+        const recDate = extractDateFromText(chunk) || defaultDate;
+        const cleaned = chunk
+          .replace(new RegExp(cur.code, 'gi'), ' ')
+          .replace(/\b\d{3,4}[\/\-年]\d{1,2}[\/\-月]\d{1,2}日?\b/g, ' ')
+          .replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, ' ');
+
+        const nums = extractNumbersForRecord(cleaned);
+        const existing = appState.holdings.find(h => h.code === cur.code);
+        const dict = ETF_DICTIONARY[cur.code];
+
+        const shares = nums.shares;
+        let amount = nums.amount;
+        if (amount === 0 && shares > 0 && nums.price > 0) amount = Math.round(shares * nums.price);
+        const fee = nums.fee !== null ? nums.fee : (amount > 0 ? estimateFeeByAmount(amount) : 0);
+
+        results.push({
+          id: generateId('ocr'),
+          code: cur.code,
+          name: existing ? existing.name : (dict ? dict.name : cur.code),
+          shares,
+          amount,
+          fee,
+          date: recDate,
+          category: existing ? existing.category : (dict ? dict.category : 'dividend'),
+          dividendMonths: existing ? existing.dividendMonths : (dict ? dict.dividendMonths : '無配息')
+        });
+      }
+      return results;
+    }
+
+    function extractDateFromText(text) {
+      const m1 = text.match(/\b(20\d{2})[\/\-年](\d{1,2})[\/\-月](\d{1,2})\b/);
+      if (m1) {
+        const mo = Number(m1[2]), d = Number(m1[3]);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          return `${m1[1]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+      }
+      const m2 = text.match(/\b(1\d{2})[\/\-年](\d{1,2})[\/\-月](\d{1,2})\b/);
+      if (m2) {
+        const y = Number(m2[1]) + 1911, mo = Number(m2[2]), d = Number(m2[3]);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+      }
+      return null;
+    }
+
+    function extractNumbersForRecord(text) {
+      let shares = 0, price = 0, amount = 0, fee = null;
+      const sM = text.match(/(?:股數|成交股數|數量)[:\s]*([\d,]+(?:\.\d+)?)/i) || text.match(/([\d,]+)\s*股/);
+      if (sM) shares = Number(sM[1].replace(/,/g, ''));
+      const lotM = !shares ? text.match(/([\d,]+)\s*張/) : null;
+      if (lotM) shares = Number(lotM[1].replace(/,/g, '')) * 1000;
+      const pM = text.match(/(?:成交價|成交均價|均價|單價|價格|市價)[:\s$NT]*([\d,]+(?:\.\d+)?)/i);
+      if (pM) price = Number(pM[1].replace(/,/g, ''));
+      const aM = text.match(/(?:成交金額|總金額|交易金額|應收付|價金|金額|小計|市值|成本)[:\s$NT]*([\d,]+(?:\.\d+)?)/i);
+      if (aM) amount = Math.round(Number(aM[1].replace(/,/g, '')));
+      const fM = text.match(/(?:手續費|費用|手費)[:\s$NT]*([\d,]+)/i);
+      if (fM) fee = Number(fM[1].replace(/,/g, ''));
+
+      const rawTokens = text.match(/\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\b/g) || [];
+      const nums = rawTokens.map(t => ({
+        val: Number(t.replace(/,/g, '')),
+        hasDec: t.includes('.'),
+        hasComma: t.includes(',')
+      })).filter(o => Number.isFinite(o.val) && o.val > 0);
+
+      if ((!shares || !amount) && nums.length >= 3) {
+        outer:
+        for (let a = 0; a < nums.length; a++) {
+          for (let b = 0; b < nums.length; b++) {
+            if (a === b) continue;
+            for (let c = 0; c < nums.length; c++) {
+              if (c === a || c === b) continue;
+              const prod = nums[a].val * nums[b].val;
+              const target = nums[c].val;
+              if (target >= 100 && Math.abs(prod - target) / target < 0.03) {
+                const aIsPrice = nums[a].hasDec || (nums[a].val < nums[b].val && nums[a].val <= 400 && !nums[a].hasComma);
+                if (!shares) shares = aIsPrice ? nums[b].val : nums[a].val;
+                if (!price) price = aIsPrice ? nums[a].val : nums[b].val;
+                if (!amount) amount = Math.round(target);
+                break outer;
+              }
+            }
+          }
+        }
+      }
+      if (!price) {
+        const pObj = nums.find(o => o.hasDec && o.val >= 5 && o.val <= 500);
+        if (pObj) price = pObj.val;
+      }
+      if (!shares) {
+        const sObj = nums.find(o => !o.hasDec && o.val !== amount && o.val !== fee && o.val >= 1 && o.val <= 500000);
+        if (sObj) shares = sObj.val;
+      }
+      if (!amount && shares > 0 && price > 0) amount = Math.round(shares * price);
+      if (fee === null && amount > 0) {
+        const exp = estimateFeeByAmount(amount);
+        const fObj = nums.find(o => !o.hasDec && o.val !== shares && o.val !== amount && o.val >= 1 && o.val <= Math.max(50, exp * 2.5));
+        if (fObj) fee = fObj.val;
+      }
+      return { shares: safeNum(shares), price: safeNum(price), amount: safeNum(amount), fee: fee === null ? null : safeNum(fee) };
+    }
+
+    function parsePastedBrokerText() {
+      const txt = document.getElementById('fallback-broker-text').value;
+      if (!txt.trim()) { showToast('請先貼上成交文字', 'warning'); return; }
+      const parsed = parseBrokerText(txt);
+      if (parsed.length === 0) { showToast('未偵測到台股 ETF 代號（如 00919、0050）', 'error'); return; }
+      pendingBatch = pendingBatch.concat(parsed);
+      renderPendingBatch();
+      showToast(`已成功解析 ${parsed.length} 筆 ETF 買入紀錄！`);
+    }
+
+    /* ============================================================
+     * 12. 多筆核對清單操作
+     * ============================================================ */
+    function addEmptyPendingRow() {
+      pendingBatch.push({
+        id: generateId('row'),
+        code: '', name: '', shares: '', amount: '', fee: 0,
+        date: getTodayStr(), category: 'dividend', dividendMonths: ''
+      });
+      renderPendingBatch();
+    }
+
+    function removePendingRow(index) {
+      pendingBatch.splice(index, 1);
+      renderPendingBatch();
+    }
+
+    function clearPendingBatch() {
+      pendingBatch = [];
+      renderPendingBatch();
+    }
+
+    function updatePendingField(index, field, value) {
+      const item = pendingBatch[index];
+      if (!item) return;
+      if (field === 'code') {
+        const code = normalizeCode(value);
+        item.code = code;
+        const existing = appState.holdings.find(h => h.code === code);
+        const dict = ETF_DICTIONARY[code];
+        if (existing) {
+          item.name = existing.name;
+          item.dividendMonths = existing.dividendMonths;
+          item.category = existing.category;
+          renderPendingBatch();
+          return;
+        } else if (dict) {
+          item.name = dict.name;
+          item.dividendMonths = dict.dividendMonths;
+          renderPendingBatch();
+          return;
+        }
+      } else if (field === 'shares' || field === 'amount' || field === 'fee') {
+        item[field] = value === '' ? '' : Number(value);
+      } else {
+        item[field] = value;
+      }
+      updatePendingSummary();
+    }
+
+    function estimatePendingFee(index) {
+      const item = pendingBatch[index];
+      if (!item) return;
+      const amt = safeNum(item.amount);
+      if (amt <= 0) { showToast('請先填入成交金額', 'warning'); return; }
+      item.fee = estimateFeeByAmount(amt);
+      renderPendingBatch();
+    }
+
+    function updatePendingSummary() {
+      const total = pendingBatch.reduce((acc, r) => acc + safeNum(r.amount) + safeNum(r.fee), 0);
+      document.getElementById('pending-count').textContent = pendingBatch.length;
+      document.getElementById('pending-total-deduct').textContent = formatTWD(total);
+    }
+
+    function renderPendingBatch() {
+      const section = document.getElementById('pending-batch-section');
+      const container = document.getElementById('pending-rows-container');
+      if (pendingBatch.length === 0) {
+        section.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      section.classList.remove('hidden');
+      container.innerHTML = pendingBatch.map((r, idx) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#2563EB] bg-blue-100 px-2.5 py-1 rounded-lg">第 ${idx + 1} 筆</span>
+            <button type="button" onclick="removePendingRow(${idx})" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#DC2626] text-xs font-semibold">刪除此列</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">股票代號 *</label>
+              <input type="text" value="${escapeHtml(r.code)}" placeholder="如 00919" onchange="updatePendingField(${idx}, 'code', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white uppercase outline-none focus:border-[#2563EB]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">股票名稱</label>
+              <input type="text" value="${escapeHtml(r.name)}" placeholder="自動帶入" oninput="updatePendingField(${idx}, 'name', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">股數 *</label>
+              <input type="number" inputmode="decimal" step="any" min="0" value="${r.shares === '' ? '' : safeNum(r.shares)}" oninput="updatePendingField(${idx}, 'shares', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB] num-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">成交金額 *</label>
+              <input type="number" inputmode="decimal" step="any" min="0" value="${r.amount === '' ? '' : safeNum(r.amount)}" oninput="updatePendingField(${idx}, 'amount', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB] num-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <label class="text-xs font-semibold text-slate-600">手續費</label>
+                <button type="button" onclick="estimatePendingFee(${idx})" class="text-[11px] font-semibold text-[#2563EB] bg-blue-50 px-1.5 py-0.5 rounded">0.1425%</button>
+              </div>
+              <input type="number" inputmode="decimal" step="any" min="0" value="${r.fee === '' ? '' : safeNum(r.fee)}" oninput="updatePendingField(${idx}, 'fee', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB] num-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">日期 *</label>
+              <input type="date" value="${escapeHtml(r.date || getTodayStr())}" onchange="updatePendingField(${idx}, 'date', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">種類 *</label>
+              <select onchange="updatePendingField(${idx}, 'category', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB]">
+                <option value="dividend" ${r.category === 'dividend' ? 'selected' : ''}>配息型</option>
+                <option value="market" ${r.category === 'market' ? 'selected' : ''}>市值型</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">配息月份</label>
+              <input type="text" value="${escapeHtml(r.dividendMonths === '無配息' ? '' : (r.dividendMonths || ''))}" placeholder="留空為無配息" oninput="updatePendingField(${idx}, 'dividendMonths', this.value)" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-[#2563EB]" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+      updatePendingSummary();
+    }
+
+    function submitPendingBatch() {
+      if (pendingBatch.length === 0) { showToast('核對清單目前為空', 'warning'); return; }
+      for (let i = 0; i < pendingBatch.length; i++) {
+        const r = pendingBatch[i];
+        const code = normalizeCode(r.code);
+        const shares = Number(r.shares);
+        const amount = Number(r.amount);
+        const fee = r.fee === '' ? 0 : Number(r.fee);
+        if (!code) { showToast(`第 ${i + 1} 筆缺少股票代號`, 'error'); return; }
+        if (!Number.isFinite(shares) || shares <= 0) { showToast(`第 ${i + 1} 筆（${code}）請輸入大於 0 的股數`, 'error'); return; }
+        if (!Number.isFinite(amount) || amount < 0) { showToast(`第 ${i + 1} 筆（${code}）請輸入有效的成交金額`, 'error'); return; }
+        if (!Number.isFinite(fee) || fee < 0) { showToast(`第 ${i + 1} 筆（${code}）手續費格式有誤`, 'error'); return; }
+      }
+      const ready = pendingBatch.map(r => ({
+        ...r,
+        code: normalizeCode(r.code),
+        shares: Number(r.shares),
+        amount: Number(r.amount),
+        fee: r.fee === '' ? 0 : Number(r.fee),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') ? r.date : getTodayStr(),
+        dividendMonths: normalizeDividendMonths(r.dividendMonths)
+      }));
+      applyBuyRecords(ready);
+      pendingBatch = [];
+      renderPendingBatch();
+      clearOcrImage();
+    }
+
+    /* ============================================================
+     * 13. 分頁 2：流動資金歷史管理
+     * ============================================================ */
+    function toggleCashForm() {
+      const body = document.getElementById('cash-form-body');
+      const hidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !hidden);
+      if (hidden) {
+        document.getElementById('c-date').value = getTodayStr();
+        document.getElementById('c-amount').focus();
+      }
+    }
+
+    function setCashFormType(type) {
+      cashFormType = type;
+      const isDep = type === 'deposit';
+      document.getElementById('cash-type-deposit').className = isDep
+        ? 'min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border-2 border-[#059669] bg-emerald-50 text-emerald-900 transition-all px-2'
+        : 'min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border border-slate-300 bg-white text-slate-600 transition-all px-2';
+      document.getElementById('cash-type-withdraw').className = !isDep
+        ? 'min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border-2 border-[#DC2626] bg-rose-50 text-rose-900 transition-all px-2'
+        : 'min-h-[46px] rounded-xl font-semibold text-sm sm:text-base border border-slate-300 bg-white text-slate-600 transition-all px-2';
+    }
+
+    function quickFillCashDesc(text) {
+      document.getElementById('c-desc').value = text;
+    }
+
+    function submitCashRecord() {
+      const date = document.getElementById('c-date').value || getTodayStr();
+      const rawAmt = Number(document.getElementById('c-amount').value);
+      const desc = document.getElementById('c-desc').value.trim();
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { showToast('請選擇有效日期', 'error'); return; }
+      if (!Number.isFinite(rawAmt) || rawAmt <= 0) { showToast('請輸入大於 0 的金額', 'error'); return; }
+      if (!desc) { showToast('請填寫描述', 'error'); return; }
+
+      const signed = cashFormType === 'deposit' ? rawAmt : -rawAmt;
+      appState.cash = safeNum(appState.cash) + signed;
+      appState.cashHistory.push({
+        id: generateId('cash'),
+        date,
+        amount: signed,
+        description: desc,
+        createdAt: Date.now()
+      });
+
+      saveState();
+      renderAll();
+
+      document.getElementById('c-amount').value = '';
+      document.getElementById('c-desc').value = '';
+      document.getElementById('c-date').value = getTodayStr();
+      document.getElementById('cash-form-body').classList.add('hidden');
+      showToast(cashFormType === 'deposit' ? `已存入 ${formatTWD(rawAmt, true)}` : `已扣除 ${formatTWD(-rawAmt)}`);
+    }
+
+    function renderCashTab() {
+      const history = appState.cashHistory || [];
+      const balance = safeNum(appState.cash);
+      let totalIn = 0, totalOut = 0;
+      for (const r of history) {
+        const a = safeNum(r.amount);
+        if (a >= 0) totalIn += a; else totalOut += Math.abs(a);
+      }
+
+      const balEl = document.getElementById('cash-tab-balance');
+      balEl.textContent = formatTWD(balance);
+      balEl.className = `text-2xl sm:text-3xl font-bold num-mono mt-0.5 ${balance < 0 ? 'text-[#DC2626]' : 'text-[#1E293B]'}`;
+      document.getElementById('cash-tab-total-in').textContent = `+NT$${Math.round(totalIn).toLocaleString('zh-TW')}`;
+      document.getElementById('cash-tab-total-out').textContent = `-NT$${Math.round(totalOut).toLocaleString('zh-TW')}`;
+      document.getElementById('cash-history-count-badge').textContent = `${history.length} 筆紀錄`;
+
+      const listEl = document.getElementById('cash-history-list');
+      if (history.length === 0) {
+        listEl.innerHTML = `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-slate-500 text-sm">尚無流動資金流水帳紀錄。</div>`;
+        return;
+      }
+
+      const sorted = [...history].sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return safeNum(b.createdAt) - safeNum(a.createdAt);
+      });
+
+      listEl.innerHTML = sorted.map(item => {
+        const amt = safeNum(item.amount);
+        const isDep = amt >= 0;
+        const amtClass = isDep ? 'text-[#059669]' : 'text-[#DC2626]';
+        const badgeClass = isDep ? 'bg-emerald-50 text-[#059669] border border-emerald-200/70' : 'bg-rose-50 text-[#DC2626] border border-rose-200/70';
+        const safeId = escapeHtml(item.id);
+
+        return `
+          <div class="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-md shrink-0 ${badgeClass}">${isDep ? '存入 ＋' : '扣除 －'}</span>
+                <span class="text-xs sm:text-sm text-slate-500 num-mono">${escapeHtml(item.date)}</span>
+              </div>
+              <span class="text-base sm:text-lg font-bold num-mono shrink-0 ${amtClass}">${formatTWD(amt, true)}</span>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+              <p class="text-sm text-slate-700 leading-relaxed break-words min-w-0 flex-1">${escapeHtml(item.description)}</p>
+              <button
+                type="button"
+                onclick="confirmDeleteCashRecord('${safeId}')"
+                class="min-h-[38px] px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-[#DC2626] hover:bg-rose-50 shrink-0 transition-colors"
+              >
+                刪除
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /** 刪除流水帳並詢問是否回補／重算流動資金 */
+    function confirmDeleteCashRecord(id) {
+      const item = appState.cashHistory.find(r => r.id === id);
+      if (!item) return;
+      const amt = safeNum(item.amount);
+      const actionNote = amt >= 0
+        ? `從目前流動資金扣除 ${formatTWD(amt)}`
+        : `回補 ${formatTWD(Math.abs(amt))} 至目前流動資金`;
+
+      openModal({
+        title: '確認刪除資金紀錄',
+        bodyHtml: `
+          <div class="space-y-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm space-y-1">
+              <p><strong>日期：</strong><span class="num-mono">${escapeHtml(item.date)}</span></p>
+              <p><strong>金額：</strong><span class="num-mono font-bold">${formatTWD(amt, true)}</span></p>
+              <p class="break-words"><strong>描述：</strong>${escapeHtml(item.description)}</p>
+            </div>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer select-none">
+              <input id="del-cash-recalc" type="checkbox" checked class="mt-0.5 w-5 h-5 rounded border-amber-400 text-[#2563EB] shrink-0" />
+              <span class="text-xs sm:text-sm text-amber-950 leading-snug">
+                <strong>同步回補／重算流動資金總額</strong>
+                <span class="block text-xs text-amber-800 mt-0.5">勾選後將${actionNote}；取消勾選則僅刪除此筆紀錄不更動餘額。</span>
+              </span>
+            </label>
+          </div>
+        `,
+        confirmText: '確定刪除',
+        confirmVariant: 'danger',
+        onConfirm: () => {
+          const shouldRecalc = document.getElementById('del-cash-recalc').checked;
+          appState.cashHistory = appState.cashHistory.filter(r => r.id !== id);
+          if (shouldRecalc) {
+            appState.cash = safeNum(appState.cash) - amt;
+          }
+          saveState();
+          renderAll();
+          showToast(shouldRecalc ? '已刪除紀錄並同步重算流動資金' : '已刪除該筆紀錄（未更動資金餘額）');
+        }
+      });
+    }
+
+    /* ============================================================
+     * 14. JSON 匯出／匯入、離線文字碼與重設
+     * ============================================================ */
+    function buildExportObject() {
+      return {
+        appName: 'ETF清單管理',
+        version: 1,
+        exportedAt: formatDateTime(Date.now()),
+        data: appState
+      };
+    }
+
+    function exportBackupJson() {
+      try {
+        const jsonStr = JSON.stringify(buildExportObject(), null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `etf-backup-${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('備份 JSON 檔已下載！');
+      } catch (err) {
+        showToast('匯出備份失敗', 'error');
+      }
+    }
+
+    function handleImportJsonSelected(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const nextState = sanitizeState(parsed);
+          const timeStr = parsed.exportedAt || formatDateTime(nextState.updatedAt);
+          promptConfirmImport(nextState, timeStr, `JSON 檔案：${file.name}`);
+        } catch (err) {
+          showToast(`JSON 格式驗證失敗：${err.message}`, 'error');
+        } finally {
+          input.value = '';
+        }
+      };
+      reader.onerror = () => { showToast('讀取檔案失敗', 'error'); input.value = ''; };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function promptConfirmImport(nextState, timeStr, sourceLabel, onAfter) {
+      openModal({
+        title: '確認匯入並覆蓋現有資料',
+        bodyHtml: `
+          <div class="space-y-3">
+            <p class="text-sm text-slate-700">匯入確認後將會<strong>覆蓋目前裝置的持股與資金資料</strong>（若已開啟雲端同步亦會同步更新試算表）：</p>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm space-y-1.5">
+              <div class="flex justify-between gap-2"><span class="text-slate-500">來源</span><span class="font-medium text-slate-800 text-right break-all">${escapeHtml(sourceLabel)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">備份時間</span><span class="font-medium text-slate-800 num-mono">${escapeHtml(timeStr)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">ETF 持股檔數</span><span class="font-bold text-[#1E293B] num-mono">${nextState.holdings.length} 檔</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">流動資金餘額</span><span class="font-bold text-[#059669] num-mono">${formatTWD(nextState.cash)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">流水帳筆數</span><span class="font-bold text-[#1E293B] num-mono">${nextState.cashHistory.length} 筆</span></div>
+            </div>
+          </div>
+        `,
+        confirmText: '確認匯入覆蓋',
+        onConfirm: () => {
+          saveState(nextState, { touchTimestamp: true, triggerCloudPush: true });
+          renderAll();
+          if (typeof onAfter === 'function') onAfter();
+          showToast('資料已成功匯入！');
+        }
+      });
+    }
+
+    function copyOfflineSyncCode() {
+      try {
+        const code = OFFLINE_SYNC_PREFIX + encodeBase64Url(buildExportObject());
+        const ok = copyTextToClipboard(code);
+        if (ok) showToast('已複製離線同步文字碼！');
+        else {
+          document.getElementById('offline-sync-input').value = code;
+          showToast('已產生同步碼於文字框，請全選複製', 'info');
+        }
+      } catch (err) {
+        showToast('產生離線同步碼失敗', 'error');
+      }
+    }
+
+    function importOfflineSyncCode() {
+      const raw = document.getElementById('offline-sync-input').value.trim();
+      if (!raw) { showToast('請先貼上離線同步文字碼', 'warning'); return; }
+      try {
+        let encoded = raw;
+        if (encoded.includes('#sync=')) encoded = encoded.split('#sync=')[1].trim();
+        else if (encoded.startsWith(OFFLINE_SYNC_PREFIX)) encoded = encoded.slice(OFFLINE_SYNC_PREFIX.length).trim();
+        const parsed = decodeBase64Url(encoded);
+        const nextState = sanitizeState(parsed);
+        promptConfirmImport(nextState, parsed.exportedAt || formatDateTime(nextState.updatedAt), '離線同步文字碼', () => {
+          document.getElementById('offline-sync-input').value = '';
+        });
+      } catch (err) {
+        showToast('同步文字碼無效或不完整', 'error');
+      }
+    }
+
+    function confirmResetDefault() {
+      openModal({
+        title: '確認重設為初始 9 檔持股',
+        bodyHtml: `<p>確定要重設回預載的 <strong>9 檔 ETF 持股</strong>與 <strong>NT$200,000 流動資金</strong>嗎？</p><p class="text-xs text-[#DC2626]">建議操作前先匯出 JSON 備份。</p>`,
+        confirmText: '確定重設',
+        confirmVariant: 'danger',
+        onConfirm: () => {
+          saveState(getDefaultState(), { touchTimestamp: true, triggerCloudPush: true });
+          renderAll();
+          showToast('已重設為初始持股與流動資金');
+        }
+      });
+    }
+
+    function confirmClearAll() {
+      openModal({
+        title: '確認清空全部資料',
+        bodyHtml: `<p>確定要清空所有 ETF 持股、流動資金（歸零）與全部流水帳紀錄嗎？</p><p class="text-xs text-[#DC2626]">此操作無法復原。</p>`,
+        confirmText: '確定清空',
+        confirmVariant: 'danger',
+        onConfirm: () => {
+          saveState({ version: 1, cash: 0, holdings: [], cashHistory: [], updatedAt: Date.now() }, { touchTimestamp: true, triggerCloudPush: true });
+          renderAll();
+          showToast('已清空全部資料');
+        }
+      });
+    }
+
+    /* ============================================================
+     * 15. URL Hash 監聽（#gsync= 快速綁定 與 #sync= 離線相容）
+     * ============================================================ */
+    function clearUrlHash() {
+      try {
+        if (window.history && window.history.replaceState && window.location.protocol !== 'file:') {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        } else {
+          window.location.hash = '';
+        }
+      } catch (e) {
+        window.location.hash = '';
+      }
+    }
+
+    function handleIncomingHash() {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#gsync=')) {
+        const raw = hash;
+        clearUrlHash();
+        applyGsyncEncodedString(raw);
+        return true;
+      }
+      if (hash.startsWith('#sync=')) {
+        const encoded = hash.slice('#sync='.length).trim();
+        clearUrlHash();
+        try {
+          const parsed = decodeBase64Url(encoded);
+          const nextState = sanitizeState(parsed);
+          promptConfirmImport(nextState, parsed.exportedAt || formatDateTime(nextState.updatedAt), '離線同步連結');
+        } catch (err) {
+          showToast('離線同步連結解析失敗', 'error');
+        }
+        return true;
+      }
+      return false;
+    }
+
+    /* ============================================================
+     * 16. 應用程式啟動與自動同步生命週期綁定
+     * ============================================================ */
+    function initApp() {
+      const today = getTodayStr();
+      document.getElementById('m-date').value = today;
+      document.getElementById('c-date').value = today;
+
+      // 填入 Apps Script 範本程式碼（使用 textContent 確保 100% 無轉義錯誤）
+      const codeEl = document.getElementById('apps-script-code-display');
+      if (codeEl) codeEl.textContent = APPS_SCRIPT_TEMPLATE;
+
+      loadSyncConfig();
+      populateSyncSettingsInputs();
+
+      appState = loadState();
+      if (syncConfig.url) {
+        syncRuntime.status = navigator.onLine === false ? 'offline' : 'synced';
+      }
+      renderAll();
+
+      // Modal 遮罩點擊與 ESC 關閉
+      const modal = document.getElementById('app-modal');
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+      });
+
+      // 偵測網址快速綁定參數；若無則於啟動時自動雙向同步
+      const handledHash = handleIncomingHash();
+      if (!handledHash && syncConfig.url && syncConfig.autoSync) {
+        syncWithGoogleSheets('auto');
+      }
+
+      window.addEventListener('hashchange', handleIncomingHash);
+
+      // 切回分頁時自動向 Google 試算表檢查是否有其他裝置的更新
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && syncConfig.url && syncConfig.autoSync) {
+          syncWithGoogleSheets('auto');
+        }
+      });
+
+      // 離線恢復連線時自動補傳與雙向同步
+      window.addEventListener('online', () => {
+        if (syncConfig.url && syncConfig.autoSync) {
+          syncWithGoogleSheets('auto');
+        }
+      });
+      window.addEventListener('offline', () => {
+        if (syncConfig.url) setSyncStatus('offline', '網路已離線，變更暫存於本機');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
