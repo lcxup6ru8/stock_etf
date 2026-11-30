@@ -275,12 +275,6 @@
       background: #1e40af;
     }
 
-    .btn-danger-soft {
-      background: var(--up-soft);
-      border-color: #fecaca;
-      color: var(--up);
-    }
-
     .btn-sm {
       min-height: 36px;
       padding: 6px 10px;
@@ -448,9 +442,9 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">持股與流動資金總覽</h2>
-          <button id="refreshQuotesBtn" class="btn btn-sm" type="button">立即更新股價與配息</button>
+          <button id="refreshQuotesBtn" class="btn btn-sm" type="button">立即更新收盤價與配息</button>
         </div>
-        <div id="autoUpdateHint" class="muted" style="margin-bottom:10px;">每次進入頁面會自動搜尋並更新 ETF 股價與配息資訊。</div>
+        <div id="autoUpdateHint" class="muted" style="margin-bottom:10px;">依台股 13:30 收盤基準自動更新（未收盤前採用前一交易日收盤價）。</div>
 
         <div class="kpi-grid">
           <div class="kpi-box">
@@ -527,7 +521,7 @@
               <input id="buyScreenshotInput" type="file" accept="image/*" class="hidden" />
               <button id="buySampleParseBtn" class="btn btn-sm" type="button">載入範例辨識結果</button>
             </div>
-            <textarea id="buyOcrText" placeholder="可貼上或辨識多筆買入文字，例如：&#10;00919 1000股 28900 手續費20&#10;00713 500股 30000 手續費20"></textarea>
+            <textarea id="buyOcrText" placeholder="可貼上或辨識多筆買入文字，例如：&#10;00919 1000股 28920 手續費20&#10;00713 500股 30000 手續費20"></textarea>
             <div style="margin-top:8px;">
               <button id="parseBuyBtn" class="btn btn-sm" type="button">解析多筆買入</button>
             </div>
@@ -578,7 +572,7 @@
               <input id="sellScreenshotInput" type="file" accept="image/*" class="hidden" />
               <button id="sellSampleParseBtn" class="btn btn-sm" type="button">載入範例辨識結果</button>
             </div>
-            <textarea id="sellOcrText" placeholder="可貼上或辨識多筆賣出文字，例如：&#10;00912 400股 10800 手續費20 稅11&#10;009816 1000股 13680 手續費20 稅14"></textarea>
+            <textarea id="sellOcrText" placeholder="可貼上或辨識多筆賣出文字，例如：&#10;00912 400股 11292 手續費20 稅11&#10;009816 1000股 14210 手續費20 稅14"></textarea>
             <div style="margin-top:8px;">
               <button id="parseSellBtn" class="btn btn-sm" type="button">解析多筆賣出</button>
             </div>
@@ -654,7 +648,7 @@
             </div>
             <div class="field">
               <label for="divPerShare">每股股息（元）</label>
-              <input id="divPerShare" type="number" step="0.001" min="0" placeholder="例如 0.72" />
+              <input id="divPerShare" type="number" step="0.001" min="0" placeholder="例如 1.25" />
             </div>
             <div class="field">
               <label for="divFee">扣款（匯費/健保，元）</label>
@@ -763,17 +757,29 @@
       const STORAGE_KEY = 'ETF_MANAGER_STATE_V2';
       const nowYear = new Date().getFullYear();
 
+      // 預設採用 2026/11/30 台股最新收盤價作為初始基準
       const DEFAULT_HOLDINGS = [
-        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.53, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.90, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/18', paymentDate: '2027/01/15', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 92.80, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 13.68, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 26.86, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 21.62, exDividendDate: '', paymentDate: '', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.11, exDividendDate: '', paymentDate: '', nextDividendMonth: '無股息', noDividend: true },
-        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 16.81, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
+        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.84, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.92, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/21', paymentDate: '2027/01/11', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 96.90, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 14.21, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 28.23, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 23.05, exDividendDate: '', paymentDate: '', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.43, exDividendDate: '', paymentDate: '', nextDividendMonth: '無股息', noDividend: true },
+        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 18.00, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
       ];
+
+      function getTwClockInfo() {
+        const now = new Date();
+        const twNow = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+        const day = twNow.getDay();
+        const mins = twNow.getHours() * 60 + twNow.getMinutes();
+        const isWeekday = day >= 1 && day <= 5;
+        const isBeforeClose = isWeekday && mins < (13 * 60 + 30);
+        const hhmm = String(twNow.getHours()).padStart(2, '0') + ':' + String(twNow.getMinutes()).padStart(2, '0');
+        return { twNow, isWeekday, isBeforeClose, hhmm };
+      }
 
       function todayStr() {
         const d = new Date();
@@ -906,8 +912,12 @@
         if (!state.holdings.length) return;
         const codes = state.holdings.map(h => h.code);
         const hint = document.getElementById('autoUpdateHint');
-        if (hint) hint.textContent = '正在更新 ETF 股價與配息資訊...';
+        const tw = getTwClockInfo();
+        const basisLabel = tw.isBeforeClose ? '尚未收盤，採用前一日收盤價' : '已收盤，採用當日收盤價';
 
+        if (hint) hint.textContent = '正在依台股收盤基準更新 ETF 股價與配息資訊...';
+
+        let updatedFromCloud = false;
         if (state.gasUrl) {
           try {
             const sep = state.gasUrl.indexOf('?') >= 0 ? '&' : '?';
@@ -936,18 +946,25 @@
                 }
               });
               if (changed) {
+                updatedFromCloud = true;
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
                 renderHoldingsSummary();
+                if (state.gasUrl) schedulePushToCloud();
               }
             }
           } catch (err) {}
         }
 
-        const t = new Date();
         if (hint) {
-          hint.textContent = '每次進入頁面皆會自動更新股價與配息資訊（最後更新 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '）。';
+          hint.textContent = updatedFromCloud
+            ? '報價基準：' + basisLabel + '（已自動更新 ' + tw.hhmm + '）。'
+            : '報價基準：' + basisLabel + '（目前為本機快取，綁定 Google 試算表後可自動抓取每日收盤價）。';
         }
-        if (!silent) alert('已完成股價與配息資訊更新。');
+        if (!silent) {
+          alert(updatedFromCloud
+            ? '已依「' + basisLabel + '」更新所有 ETF 收盤價與配息資訊。'
+            : '目前尚未設定 Google 試算表同步網址，請先至「資料備份與同步」貼上 Apps Script 網址以啟用自動抓取每日收盤價。');
+        }
       }
 
       function formatDividendDisplay(h) {
@@ -1032,7 +1049,7 @@
                 <div>持有股數：<strong>${shares.toLocaleString('zh-Hant-TW')}</strong> 股</div>
                 <div>目前市值：<strong>${fmtMoney(mv)}</strong></div>
                 <div>買入成本：<strong>${fmtMoney(cost)}</strong></div>
-                <div>現價／均價：$${Number(h.price || 0).toFixed(2)} / $${Number(h.avgCost || 0).toFixed(2)}</div>
+                <div>收盤價／均價：$${Number(h.price || 0).toFixed(2)} / $${Number(h.avgCost || 0).toFixed(2)}</div>
               </div>
               <div class="holding-div">${formatDividendDisplay(h)}</div>
             </div>
@@ -1051,7 +1068,6 @@
         if (!code || shares <= 0 || amount < 0) return false;
 
         const totalSpend = amount + fee;
-        const unitBuyPrice = amount / shares;
         const existing = state.holdings.find(h => h.code === code);
 
         if (existing) {
@@ -1059,7 +1075,6 @@
           const newShares = (Number(existing.shares) || 0) + shares;
           existing.shares = newShares;
           existing.avgCost = newShares > 0 ? (oldCost + amount + fee) / newShares : 0;
-          existing.price = unitBuyPrice > 0 ? unitBuyPrice : existing.price;
           existing.category = category;
         } else {
           state.holdings.push({
@@ -1068,7 +1083,7 @@
             category,
             shares,
             avgCost: (amount + fee) / shares,
-            price: unitBuyPrice > 0 ? unitBuyPrice : amount / shares,
+            price: shares > 0 ? amount / shares : 0,
             exDividendDate: '',
             paymentDate: '',
             nextDividendMonth: '待定',
@@ -1373,7 +1388,7 @@
         });
 
         document.getElementById('buySampleParseBtn').addEventListener('click', () => {
-          const sample = '00919 1000股 28900 手續費20\n00713 500股 30000 手續費20';
+          const sample = '00919 1000股 28920 手續費20\n00713 500股 30000 手續費20';
           document.getElementById('buyOcrText').value = sample;
           renderParsedPreview('buyParsedList', parseLinesForBuy(sample), 'buy');
         });
@@ -1413,7 +1428,7 @@
         });
 
         document.getElementById('sellSampleParseBtn').addEventListener('click', () => {
-          const sample = '00912 400股 10744 手續費20 稅11\n009816 1000股 13680 手續費20 稅14';
+          const sample = '00912 400股 11292 手續費20 稅11\n009816 1000股 14210 手續費20 稅14';
           document.getElementById('sellOcrText').value = sample;
           renderParsedPreview('sellParsedList', parseLinesForSell(sample), 'sell');
         });
