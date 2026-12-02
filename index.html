@@ -381,6 +381,7 @@
       padding: 8px 10px;
       font-size: 12px;
       color: var(--text);
+      line-height: 1.6;
     }
 
     .up { color: var(--up); font-weight: 700; }
@@ -757,17 +758,16 @@
       const STORAGE_KEY = 'ETF_MANAGER_STATE_V2';
       const nowYear = new Date().getFullYear();
 
-      // 預設採用 2026/11/30 台股最新收盤價作為初始基準
       const DEFAULT_HOLDINGS = [
-        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.84, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.92, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/21', paymentDate: '2027/01/11', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 96.90, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 14.21, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 28.23, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 23.05, exDividendDate: '', paymentDate: '', nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.43, exDividendDate: '', paymentDate: '', nextDividendMonth: '無股息', noDividend: true },
-        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 18.00, exDividendDate: '', paymentDate: '', nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
+        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.84, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/02（預估）', lastDividendPerShare: 0.40, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.92, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextPaymentDate: '2027/01/13', lastDividendPerShare: 0.54, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/21', paymentDate: '2027/01/11', nextPaymentDate: '2027/01/11', lastDividendPerShare: 0.78, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 96.90, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/02（預估）', lastDividendPerShare: 0.36, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 14.21, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/02（預估）', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 28.23, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/02（預估）', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 23.05, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/01（預估）', lastDividendPerShare: 0, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.43, exDividendDate: '', paymentDate: '', nextPaymentDate: '', lastDividendPerShare: 0, nextDividendMonth: '無股息', noDividend: true },
+        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 18.00, exDividendDate: '', paymentDate: '', nextPaymentDate: '2027/02（預估）', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
       ];
 
       function getTwClockInfo() {
@@ -936,11 +936,15 @@
                   h.noDividend = true;
                   h.exDividendDate = '';
                   h.paymentDate = '';
+                  h.nextPaymentDate = '';
+                  h.lastDividendPerShare = 0;
                   h.nextDividendMonth = '無股息';
                   changed = true;
                 } else {
                   if (q.exDividendDate) h.exDividendDate = q.exDividendDate;
                   if (q.paymentDate) h.paymentDate = q.paymentDate;
+                  if (q.nextPaymentDate) h.nextPaymentDate = q.nextPaymentDate;
+                  if (typeof q.lastDividendPerShare === 'number') h.lastDividendPerShare = q.lastDividendPerShare;
                   if (q.nextDividendMonth) h.nextDividendMonth = q.nextDividendMonth;
                   changed = true;
                 }
@@ -971,13 +975,19 @@
         if (h.noDividend || h.nextDividendMonth === '無股息') {
           return '無股息';
         }
-        if (h.exDividendDate && h.paymentDate) {
-          return '下次除息日：' + h.exDividendDate + ' ／ 發放股利日：' + h.paymentDate;
-        }
-        if (h.exDividendDate) {
-          return '下次除息日：' + h.exDividendDate;
-        }
-        return '下次配息月份：' + (h.nextDividendMonth || '待定');
+        const exPart = h.exDividendDate
+          ? '下次除息日：' + h.exDividendDate
+          : '下次配息月份：' + (h.nextDividendMonth || '待定');
+        const payDate = h.paymentDate || h.nextPaymentDate || '待定';
+        const payPart = '下次配息日：' + payDate;
+
+        const shares = Number(h.shares) || 0;
+        const perShare = Number(h.lastDividendPerShare) || 0;
+        const amtPart = perShare > 0
+          ? '本次配息股利金額：約 ' + fmtMoney(Math.floor(shares * perShare)) + '（每股 $' + perShare.toFixed(2) + '）'
+          : '本次配息股利金額：待公告';
+
+        return exPart + ' ／ ' + payPart + ' ／ ' + amtPart;
       }
 
       function renderHoldingsSummary() {
@@ -1086,6 +1096,8 @@
             price: shares > 0 ? amount / shares : 0,
             exDividendDate: '',
             paymentDate: '',
+            nextPaymentDate: '待定',
+            lastDividendPerShare: 0,
             nextDividendMonth: '待定',
             noDividend: false
           });
