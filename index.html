@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -28,10 +27,7 @@
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
@@ -46,186 +42,1049 @@
       line-height: 1.5;
     }
 
-    .app-shell {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 12px 14px 48px;
-      width: 100%;
-    }
+    .app-shell { max-width: 960px; margin: 0 auto; padding: 12px 14px 48px; width: 100%; }
 
     .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      box-shadow: var(--shadow);
-      margin-bottom: 10px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 10px; flex-wrap: wrap;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      margin: 0;
-    }
+    .brand-title { font-size: 18px; font-weight: 700; margin: 0; }
 
     .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      min-height: 34px;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; min-height: 34px;
     }
 
-    .sync-pill.synced {
-      background: var(--down-soft);
-      border-color: #bbf7d0;
-      color: var(--down);
-    }
-
-    .sync-pill.syncing {
-      background: var(--primary-soft);
-      border-color: #bfdbfe;
-      color: var(--primary);
-    }
-
-    .sync-pill.offline {
-      background: var(--warn-soft);
-      border-color: #fde68a;
-      color: var(--warn);
-    }
+    .sync-pill.synced { background: var(--down-soft); border-color: #bbf7d0; color: var(--down); }
+    .sync-pill.syncing { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); }
+    .sync-pill.offline { background: var(--warn-soft); border-color: #fde68a; color: var(--warn); }
 
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 6px;
-      margin-bottom: 14px;
-      position: sticky;
-      top: 8px;
-      z-index: 20;
-      box-shadow: var(--shadow);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 6px; margin-bottom: 14px; position: sticky; top: 8px; z-index: 20; box-shadow: var(--shadow);
     }
 
     .tab-btn {
-      border: 0;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 10px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      line-height: 1.25;
-      word-break: break-word;
+      border: 0; background: transparent; color: var(--text-muted); font-family: inherit;
+      font-size: 13px; font-weight: 600; padding: 10px 6px; border-radius: 10px;
+      cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: center;
     }
 
-    .tab-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-    }
+    .tab-btn.active { background: var(--primary); color: #ffffff; }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-      margin-bottom: 14px;
-      width: 100%;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; width: 100%;
     }
 
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .muted { color: var(--text-muted); font-size: 13px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-box { background: var(--surface-subtle); border-radius: 12px; padding: 12px; }
+    .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 18px; font-weight: 700; word-break: break-word; }
+
+    .ratio-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-subtle); margin: 8px 0 10px; }
+    .ratio-market { background: var(--primary); transition: width 0.25s ease; }
+    .ratio-dividend { background: #d97706; transition: width 0.25s ease; }
+    .ratio-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; flex-wrap: wrap; }
+
+    .action-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+
+    button, .btn {
+      font-family: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 10px 14px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
     }
 
-    .card-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0;
+    button:hover, .btn:hover { background: var(--surface-subtle); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-danger-soft { background: var(--up-soft); border-color: #fecaca; color: var(--up); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .form-panel { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+
+    input, select, textarea {
+      width: 100%; min-height: 44px; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px;
     }
 
-    .muted {
-      color: var(--text-muted);
-      font-size: 13px;
+    textarea { min-height: 84px; resize: vertical; }
+    .holding-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .holding-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: var(--surface); }
+    .holding-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-market { background: var(--primary-soft); color: var(--primary); }
+    .badge-dividend { background: var(--warn-soft); color: var(--warn); }
+
+    .holding-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; font-size: 13px; margin-bottom: 8px; }
+    .holding-div { background: var(--surface-subtle); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text); line-height: 1.6; }
+
+    .up { color: var(--up); font-weight: 700; }
+    .down { color: var(--down); font-weight: 700; }
+
+    .ledger-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
     }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
+    .ledger-main { min-width: 0; flex: 1; }
+    .ledger-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .ledger-amt { font-weight: 700; font-size: 15px; white-space: nowrap; }
+    .parsed-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+
+    .toast-banner {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      background: #161b22; color: #ffffff; padding: 12px 18px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      z-index: 999; max-width: 92vw; text-align: center;
     }
 
-    .kpi-box {
-      background: var(--surface-subtle);
-      border-radius: 12px;
-      padding: 12px;
-    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <h1 class="brand-title">ETF清單管理</h1>
+      <button id="syncStatusBtn" class="sync-pill" type="button">
+        <span>●</span>
+        <span id="syncStatusText">本機模式</span>
+      </button>
+    </header>
 
-    .kpi-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
+    <nav class="tabs" aria-label="主要分頁">
+      <button class="tab-btn active" data-tab="holdings" type="button">持有ETF與流動資金</button>
+      <button class="tab-btn" data-tab="cashflow" type="button">配息與資金歷史</button>
+      <button class="tab-btn" data-tab="backup" type="button">資料備份與同步</button>
+    </nav>
 
-    .kpi-val {
-      font-size: 18px;
-      font-weight: 700;
-      word-break: break-word;
-    }
+    <section id="tab-holdings" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">持股與流動資金總覽</h2>
+          <button id="refreshQuotesBtn" class="btn btn-sm" type="button">立即更新收盤價與配息</button>
+        </div>
+        <div id="autoUpdateHint" class="muted" style="margin-bottom:10px;">依台股 13:30 收盤基準自動更新（未收盤前採用前一交易日收盤價）。</div>
 
-    .ratio-bar {
-      display: flex;
-      height: 12px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--surface-subtle);
-      margin: 8px 0 10px;
-    }
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">全部股票市值</div>
+            <div id="totalMarketValue" class="kpi-val">$0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">全部股票成本</div>
+            <div id="totalCostValue" class="kpi-val">$0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">目前流動資金總額</div>
+            <div id="totalCashValue" class="kpi-val">$0</div>
+          </div>
+        </div>
 
-    .ratio-market {
-      background: var(--primary);
-      transition: width 0.25s ease;
-    }
+        <div class="ratio-bar">
+          <div id="marketRatioBar" class="ratio-market" style="width:50%;"></div>
+          <div id="dividendRatioBar" class="ratio-dividend" style="width:50%;"></div>
+        </div>
+        <div class="ratio-legend">
+          <span id="marketRatioText">市值型：0.0%</span>
+          <span id="dividendRatioText">配息型：0.0%</span>
+        </div>
+      </div>
 
-    .ratio-dividend {
-      background: #d97706;
-      transition: width 0.25s ease;
-    }
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">持股操作與明細</h2>
+        </div>
 
-    .ratio-
+        <div class="action-row">
+          <button id="toggleBuyBtn" class="btn btn-primary" type="button">＋ 新增持股（買入）</button>
+          <button id="toggleSellBtn" class="btn" type="button">－ 賣出持股</button>
+        </div>
+
+        <div id="buyPanel" class="form-panel hidden">
+          <h3 style="margin:0 0 10px;font-size:15px;">新增持股（買入，扣除金額＋手續費）</h3>
+          <div class="form-grid">
+            <div class="field"><label for="buyCode">股票代號</label><input id="buyCode" type="text" placeholder="例如 00919" /></div>
+            <div class="field"><label for="buyShares">股數</label><input id="buyShares" type="number" step="1" min="1" placeholder="例如 1000" /></div>
+            <div class="field"><label for="buyAmount">成交金額（元）</label><input id="buyAmount" type="number" step="1" min="0" placeholder="例如 28900" /></div>
+            <div class="field"><label for="buyFee">手續費（元）</label><input id="buyFee" type="number" step="1" min="0" value="0" /></div>
+            <div class="field"><label for="buyDate">日期</label><input id="buyDate" type="date" /></div>
+            <div class="field">
+              <label for="buyCategory">種類</label>
+              <select id="buyCategory">
+                <option value="dividend">配息型</option>
+                <option value="market">市值型</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="border-top:1px dashed var(--border);padding-top:10px;margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">多筆成交文字解析與帶入</div>
+            <div class="action-row" style="margin-bottom:8px;">
+              <button id="buySampleParseBtn" class="btn btn-sm" type="button">載入範例辨識結果</button>
+              <button id="parseBuyBtn" class="btn btn-sm btn-primary" type="button">解析並帶入資料</button>
+            </div>
+            <textarea id="buyOcrText" placeholder="貼上多筆買入文字，例如：&#10;00919 1000股 28920 手續費20&#10;00713 500股 30000 手續費20"></textarea>
+            <div id="buyParsedList" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="action-row" style="margin-bottom:0;">
+            <button id="submitBuyBtn" class="btn btn-primary" type="button">確認買入並更新</button>
+            <button id="cancelBuyBtn" class="btn" type="button">取消</button>
+          </div>
+        </div>
+
+        <div id="sellPanel" class="form-panel hidden">
+          <h3 style="margin:0 0 10px;font-size:15px;">賣出持股（減項，淨入帳加回流動資金）</h3>
+          <div class="form-grid">
+            <div class="field"><label for="sellCode">股票代號</label><input id="sellCode" list="ownedCodesList" type="text" placeholder="選擇或輸入代號" /><datalist id="ownedCodesList"></datalist></div>
+            <div class="field"><label for="sellShares">賣出股數</label><input id="sellShares" type="number" step="1" min="1" placeholder="例如 500" /></div>
+            <div class="field"><label for="sellAmount">成交金額（元）</label><input id="sellAmount" type="number" step="1" min="0" placeholder="例如 14500" /></div>
+            <div class="field"><label for="sellFee">手續費（元）</label><input id="sellFee" type="number" step="1" min="0" value="0" /></div>
+            <div class="field"><label for="sellTax">證交稅（元）</label><input id="sellTax" type="number" step="1" min="0" value="0" /></div>
+            <div class="field"><label for="sellDate">日期</label><input id="sellDate" type="date" /></div>
+          </div>
+
+          <div style="border-top:1px dashed var(--border);padding-top:10px;margin-bottom:10px;">
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">多筆賣出文字解析與帶入</div>
+            <div class="action-row" style="margin-bottom:8px;">
+              <button id="sellSampleParseBtn" class="btn btn-sm" type="button">載入範例辨識結果</button>
+              <button id="parseSellBtn" class="btn btn-sm btn-primary" type="button">解析並帶入資料</button>
+            </div>
+            <textarea id="sellOcrText" placeholder="貼上多筆賣出文字，例如：&#10;00912 400股 11292 手續費20 稅11&#10;009816 1000股 14210 手續費20 稅14"></textarea>
+            <div id="sellParsedList" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="action-row" style="margin-bottom:0;">
+            <button id="submitSellBtn" class="btn btn-primary" type="button">確認賣出並更新</button>
+            <button id="cancelSellBtn" class="btn" type="button">取消</button>
+          </div>
+        </div>
+
+        <div id="holdingsList" class="holding-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-cashflow" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">資金與配息登錄</h2></div>
+        <div class="action-row">
+          <button id="toggleCashPanelBtn" class="btn btn-primary" type="button">＋ 新增 / 扣除流動資金</button>
+          <button id="toggleDivPanelBtn" class="btn" type="button">＋ 新增配息記錄</button>
+        </div>
+
+        <div id="cashPanel" class="form-panel hidden">
+          <h3 style="margin:0 0 10px;font-size:15px;">新增 / 扣除流動資金</h3>
+          <div class="form-grid">
+            <div class="field"><label for="cashDate">日期</label><input id="cashDate" type="date" /></div>
+            <div class="field">
+              <label for="cashDirection">異動方向</label>
+              <select id="cashDirection">
+                <option value="in">存入（＋）</option>
+                <option value="out">扣除（－）</option>
+              </select>
+            </div>
+            <div class="field"><label for="cashAmount">金額（元）</label><input id="cashAmount" type="number" step="1" min="1" placeholder="例如 10000" /></div>
+            <div class="field"><label for="cashDesc">描述</label><input id="cashDesc" type="text" placeholder="例如 薪資轉入、提領備用金" /></div>
+          </div>
+          <div class="action-row" style="margin-bottom:0;">
+            <button id="submitCashBtn" class="btn btn-primary" type="button">儲存資金紀錄</button>
+            <button id="cancelCashBtn" class="btn" type="button">取消</button>
+          </div>
+        </div>
+
+        <div id="divPanel" class="form-panel hidden">
+          <h3 style="margin:0 0 10px;font-size:15px;">新增配息記錄</h3>
+          <div class="form-grid">
+            <div class="field"><label for="divDate">日期</label><input id="divDate" type="date" /></div>
+            <div class="field"><label for="divCode">ETF 代號</label><select id="divCode"></select></div>
+            <div class="field"><label for="divShares">持有股數</label><input id="divShares" type="number" step="1" min="1" /></div>
+            <div class="field"><label for="divPerShare">每股股息（元）</label><input id="divPerShare" type="number" step="0.001" min="0" placeholder="例如 1.25" /></div>
+            <div class="field"><label for="divFee">扣款（匯費/健保，元）</label><input id="divFee" type="number" step="1" min="0" value="0" /></div>
+            <div class="field"><label>配息總金額（自動計算）</label><input id="divTotalPreview" type="text" readonly value="$0" /></div>
+          </div>
+          <div class="action-row" style="margin-bottom:0;">
+            <button id="submitDivBtn" class="btn btn-primary" type="button">存入配息並更新總資金</button>
+            <button id="cancelDivBtn" class="btn" type="button">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">總資金流水帳</h2></div>
+        <div class="form-panel">
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div class="field"><label for="filterStartDate">開始日期</label><input id="filterStartDate" type="date" /></div>
+            <div class="field"><label for="filterEndDate">結束日期</label><input id="filterEndDate" type="date" /></div>
+            <div class="field">
+              <label for="filterType">種類</label>
+              <select id="filterType">
+                <option value="all">全部</option>
+                <option value="cash">資金</option>
+                <option value="dividend">配息</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="kpi-grid" style="margin-bottom:0;">
+            <div class="kpi-box"><div class="kpi-label">篩選筆數</div><div id="sumCount" class="kpi-val">0 筆</div></div>
+            <div class="kpi-box"><div class="kpi-label">總收入</div><div id="sumIncome" class="kpi-val down">+$0</div></div>
+            <div class="kpi-box"><div class="kpi-label">總支出</div><div id="sumExpense" class="kpi-val up">-$0</div></div>
+            <div class="kpi-box"><div class="kpi-label">淨變動總額</div><div id="sumNet" class="kpi-val">$0</div></div>
+          </div>
+        </div>
+        <div id="cashflowList"></div>
+      </div>
+    </section>
+
+    <section id="tab-backup" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">JSON 備份與還原</h2></div>
+        <div class="action-row">
+          <button id="exportJsonBtn" class="btn btn-primary" type="button">匯出備份（下載 JSON 檔）</button>
+          <label class="btn" for="importJsonInput">匯入備份（選擇 JSON 檔）</label>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Google 試算表自動同步</h2></div>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="gasUrlInput">Google Apps Script 網頁應用程式網址（/exec）</label>
+          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/....../exec" />
+        </div>
+        <div class="action-row">
+          <button id="saveGasUrlBtn" class="btn btn-primary" type="button">儲存同步網址</button>
+          <button id="pullNowBtn" class="btn" type="button">立即從雲端拉取</button>
+          <button id="pushNowBtn" class="btn" type="button">立即推送到雲端</button>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label for="quickBindLinkInput">其他裝置快速綁定連結</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="quickBindLinkInput" type="text" readonly placeholder="儲存同步網址後產生" style="flex:1;min-width:180px;" />
+            <button id="copyBindLinkBtn" class="btn btn-sm" type="button">複製綁定連結</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ETF_MANAGER_STATE_V2';
+      const nowYear = new Date().getFullYear();
+
+      const DEFAULT_HOLDINGS = [
+        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.84, exDividendDate: '', paymentDate: '2026/12/11', nextPaymentDate: '2026/12/11', lastDividendPerShare: 1.25, nextDividendMonth: '2027/02（預計發放 03 月）', noDividend: false },
+        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.92, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextPaymentDate: '2027/01/13', lastDividendPerShare: 1.25, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/21', paymentDate: '2027/01/11', nextPaymentDate: '2027/01/11', lastDividendPerShare: 1.25, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 96.90, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 14.21, exDividendDate: '', paymentDate: '', nextPaymentDate: '', lastDividendPerShare: 0, nextDividendMonth: '無股息', noDividend: true },
+        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 28.23, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
+        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 23.05, exDividendDate: '2026/12/16', paymentDate: '2027/01/11', nextPaymentDate: '2027/01/11', lastDividendPerShare: 0.47, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
+        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.43, exDividendDate: '', paymentDate: '', nextPaymentDate: '', lastDividendPerShare: 0, nextDividendMonth: '無股息', noDividend: true },
+        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 18.00, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
+      ];
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function todayStr() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function createDefaultState() {
+        return {
+          cash: 200000,
+          holdings: DEFAULT_HOLDINGS.map(x => ({ ...x })),
+          cashflow: [{ id: 'init-1', date: todayStr(), type: 'cash', amount: 200000, desc: '初始流動資金' }],
+          gasUrl: '',
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            cash: typeof parsed.cash === 'number' ? parsed.cash : 200000,
+            holdings: Array.isArray(parsed.holdings) ? parsed.holdings : DEFAULT_HOLDINGS.map(x => ({ ...x })),
+            cashflow: Array.isArray(parsed.cashflow) ? parsed.cashflow : [],
+            gasUrl: typeof parsed.gasUrl === 'string' ? parsed.gasUrl : '',
+            updatedAt: parsed.updatedAt || new Date().toISOString()
+          };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let pushTimer = null;
+
+      function saveState(options = {}) {
+        state.updatedAt = new Date().toISOString();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+        renderAll();
+        if (!options.skipPush && state.gasUrl) schedulePushToCloud();
+      }
+
+      function fmtMoney(n) {
+        const num = Math.round(Number(n) || 0);
+        return (num < 0 ? '-' : '') + '$' + Math.abs(num).toLocaleString('zh-Hant-TW');
+      }
+
+      function fmtSignedMoney(n) {
+        const num = Math.round(Number(n) || 0);
+        if (num > 0) return '+$' + num.toLocaleString('zh-Hant-TW');
+        if (num < 0) return '-$' + Math.abs(num).toLocaleString('zh-Hant-TW');
+        return '$0';
+      }
+
+      function setSyncStatus(mode, text) {
+        const btn = document.getElementById('syncStatusBtn');
+        const txt = document.getElementById('syncStatusText');
+        if (btn) btn.className = 'sync-pill ' + mode;
+        if (txt) txt.textContent = text;
+      }
+
+      function schedulePushToCloud() {
+        if (!state.gasUrl) return;
+        clearTimeout(pushTimer);
+        setSyncStatus('syncing', '同步中...');
+        pushTimer = setTimeout(pushToCloud, 700);
+      }
+
+      async function pushToCloud() {
+        if (!state.gasUrl) return;
+        setSyncStatus('syncing', '同步中...');
+        try {
+          await fetch(state.gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ state })
+          });
+          const t = new Date();
+          setSyncStatus('synced', '已同步 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'));
+        } catch (err) {
+          setSyncStatus('offline', '離線待同步');
+        }
+      }
+
+      async function pullFromCloud(silent = false) {
+        if (!state.gasUrl) {
+          setSyncStatus('', '本機模式');
+          return;
+        }
+        setSyncStatus('syncing', '同步中...');
+        try {
+          const sep = state.gasUrl.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(state.gasUrl + sep + 'action=pull&t=' + Date.now());
+          const data = await res.json();
+          if (data && data.ok && data.state) {
+            const remoteTime = new Date(data.state.updatedAt || 0).getTime();
+            const localTime = new Date(state.updatedAt || 0).getTime();
+            if (remoteTime >= localTime) {
+              state = {
+                ...state,
+                cash: typeof data.state.cash === 'number' ? data.state.cash : state.cash,
+                holdings: Array.isArray(data.state.holdings) ? data.state.holdings : state.holdings,
+                cashflow: Array.isArray(data.state.cashflow) ? data.state.cashflow : state.cashflow,
+                updatedAt: data.state.updatedAt
+              };
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+            }
+          }
+          const t = new Date();
+          setSyncStatus('synced', '已同步 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'));
+        } catch (err) {
+          setSyncStatus('offline', '離線待同步');
+          if (!silent) showToast('目前無法連線到 Google 試算表，已保留本機資料。');
+        }
+      }
+
+      async function updateQuotesAndDividends(silent = true) {
+        if (!state.holdings.length || !state.gasUrl) return;
+        const codes = state.holdings.map(h => h.code);
+        try {
+          const sep = state.gasUrl.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(state.gasUrl + sep + 'action=quotes&codes=' + encodeURIComponent(codes.join(',')));
+          const data = await res.json();
+          if (data && data.ok && data.quotes) {
+            let changed = false;
+            state.holdings.forEach(h => {
+              const q = data.quotes[h.code];
+              if (!q) return;
+              if (typeof q.price === 'number' && q.price > 0) { h.price = q.price; changed = true; }
+              if (q.noDividend) {
+                h.noDividend = true; h.exDividendDate = ''; h.paymentDate = ''; h.nextPaymentDate = '';
+                h.lastDividendPerShare = 0; h.nextDividendMonth = '無股息'; changed = true;
+              } else {
+                h.noDividend = false;
+                h.exDividendDate = q.exDividendDate || '';
+                h.paymentDate = q.paymentDate || '';
+                h.nextPaymentDate = q.nextPaymentDate || '待定';
+                h.lastDividendPerShare = typeof q.lastDividendPerShare === 'number' ? q.lastDividendPerShare : 0;
+                if (q.nextDividendMonth) h.nextDividendMonth = q.nextDividendMonth;
+                changed = true;
+              }
+            });
+            if (changed) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderHoldingsSummary();
+              schedulePushToCloud();
+            }
+          }
+          if (!silent) showToast('已更新 ETF 收盤價與配息資訊');
+        } catch (err) {
+          if (!silent) showToast('更新報價失敗，請稍後再試');
+        }
+      }
+
+      function formatDividendDisplay(h) {
+        if (h.noDividend || h.nextDividendMonth === '無股息') return '無股息';
+        const hasEx = Boolean(h.exDividendDate && String(h.exDividendDate).trim());
+        const hasPay = Boolean(h.paymentDate && String(h.paymentDate).trim());
+        const perShare = Number(h.lastDividendPerShare);
+        const divText = (!Number.isNaN(perShare) && perShare > 0) ? '每股股利：$' + perShare.toFixed(2) : '每股股利：--';
+        if (!hasEx && hasPay) return '下次配息日：' + h.paymentDate + ' ／ ' + divText;
+        if (!hasEx && !hasPay) return '下次配息月份：' + (h.nextDividendMonth || '待定') + ' ／ 下次配息日：待定 ／ ' + divText;
+        return '下次除息日：' + h.exDividendDate + ' ／ 下次配息日：' + (hasPay ? h.paymentDate : (h.nextPaymentDate || '待定')) + ' ／ ' + divText;
+      }
+
+      function syncDivSharesFromSelect() {
+        const sel = document.getElementById('divCode');
+        if (!sel || !sel.options.length) return;
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.shares) document.getElementById('divShares').value = opt.dataset.shares;
+        updateDivPreview();
+      }
+
+      function updateDivPreview() {
+        const shares = Number(document.getElementById('divShares').value) || 0;
+        const perShare = Number(document.getElementById('divPerShare').value) || 0;
+        const fee = Number(document.getElementById('divFee').value) || 0;
+        document.getElementById('divTotalPreview').value = fmtMoney(Math.floor(shares * perShare) - fee);
+      }
+
+      function renderHoldingsSummary() {
+        let totalMarket = 0, totalCost = 0, marketCat = 0, dividendCat = 0;
+        state.holdings.forEach(h => {
+          const shares = Number(h.shares) || 0;
+          const cost = shares * (Number(h.avgCost) || 0);
+          const mv = shares * (Number(h.price) || Number(h.avgCost) || 0);
+          totalMarket += mv;
+          totalCost += cost;
+          if (h.category === 'dividend') dividendCat += mv;
+          else marketCat += mv;
+        });
+
+        document.getElementById('totalMarketValue').textContent = fmtMoney(totalMarket);
+        document.getElementById('totalCostValue').textContent = fmtMoney(totalCost);
+        document.getElementById('totalCashValue').textContent = fmtMoney(state.cash);
+
+        const sumCat = marketCat + dividendCat;
+        const mPct = sumCat > 0 ? (marketCat / sumCat) * 100 : 50;
+        const dPct = sumCat > 0 ? (dividendCat / sumCat) * 100 : 50;
+        document.getElementById('marketRatioBar').style.width = mPct.toFixed(1) + '%';
+        document.getElementById('dividendRatioBar').style.width = dPct.toFixed(1) + '%';
+        document.getElementById('marketRatioText').textContent = '市值型：' + mPct.toFixed(1) + '%（' + fmtMoney(marketCat) + '）';
+        document.getElementById('dividendRatioText').textContent = '配息型：' + dPct.toFixed(1) + '%（' + fmtMoney(dividendCat) + '）';
+
+        document.getElementById('ownedCodesList').innerHTML = state.holdings
+          .map(h => '<option value="' + h.code + '">' + h.code + ' ' + (h.name || '') + '</option>').join('');
+
+        const divSelect = document.getElementById('divCode');
+        const prevCode = divSelect.value;
+        divSelect.innerHTML = state.holdings
+          .map(h => '<option value="' + h.code + '" data-shares="' + h.shares + '">' + h.code + ' ' + (h.name || '') + '</option>').join('');
+        if (prevCode && state.holdings.some(h => h.code === prevCode)) divSelect.value = prevCode;
+        syncDivSharesFromSelect();
+
+        document.getElementById('holdingsList').innerHTML = state.holdings.map(h => {
+          const shares = Number(h.shares) || 0;
+          const cost = shares * (Number(h.avgCost) || 0);
+          const mv = shares * (Number(h.price) || Number(h.avgCost) || 0);
+          const pnl = mv - cost;
+          const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+          const badge = h.category === 'dividend'
+            ? '<span class="badge badge-dividend">配息型</span>'
+            : '<span class="badge badge-market">市值型</span>';
+          return `
+            <div class="holding-card">
+              <div class="holding-top">
+                <div><strong>${h.code}</strong> ${h.name || ''} ${badge}</div>
+                <div class="${pnl >= 0 ? 'up' : 'down'}">未實現損益 ${fmtSignedMoney(pnl)}（${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%）</div>
+              </div>
+              <div class="holding-metrics">
+                <div>持有股數：<strong>${shares.toLocaleString('zh-Hant-TW')}</strong> 股</div>
+                <div>目前市值：<strong>${fmtMoney(mv)}</strong></div>
+                <div>買入成本：<strong>${fmtMoney(cost)}</strong></div>
+                <div>收盤價／均價：$${Number(h.price || 0).toFixed(2)} / $${Number(h.avgCost || 0).toFixed(2)}</div>
+              </div>
+              <div class="holding-div">${formatDividendDisplay(h)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function applyBuyRecord(rec) {
+        const code = String(rec.code || '').trim().toUpperCase();
+        const shares = Number(rec.shares) || 0;
+        const amount = Number(rec.amount) || 0;
+        const fee = Number(rec.fee) || 0;
+        const date = rec.date || todayStr();
+        const category = rec.category === 'dividend' ? 'dividend' : 'market';
+        if (!code || shares <= 0 || amount < 0) return false;
+
+        const totalSpend = amount + fee;
+        const existing = state.holdings.find(h => h.code === code);
+        if (existing) {
+          const oldCost = (Number(existing.shares) || 0) * (Number(existing.avgCost) || 0);
+          const newShares = (Number(existing.shares) || 0) + shares;
+          existing.shares = newShares;
+          existing.avgCost = newShares > 0 ? (oldCost + amount + fee) / newShares : 0;
+          existing.category = category;
+        } else {
+          state.holdings.push({
+            code, name: code, category, shares,
+            avgCost: (amount + fee) / shares,
+            price: shares > 0 ? amount / shares : 0,
+            exDividendDate: '', paymentDate: '', nextPaymentDate: '待定',
+            lastDividendPerShare: 0, nextDividendMonth: '待定', noDividend: false
+          });
+        }
+        state.cash -= totalSpend;
+        state.cashflow.unshift({
+          id: 'cf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date, type: 'cash', amount: -totalSpend,
+          desc: '買入 ETF ' + code + ' ' + shares + ' 股，總金額 ' + fmtMoney(totalSpend) + '（含手續費 ' + fmtMoney(fee) + '）'
+        });
+        return true;
+      }
+
+      function applySellRecord(rec) {
+        const code = String(rec.code || '').trim().toUpperCase();
+        const shares = Number(rec.shares) || 0;
+        const amount = Number(rec.amount) || 0;
+        const fee = Number(rec.fee) || 0;
+        const tax = Number(rec.tax) || 0;
+        const date = rec.date || todayStr();
+        if (!code || shares <= 0 || amount < 0) return false;
+
+        const existing = state.holdings.find(h => h.code === code);
+        if (!existing || (Number(existing.shares) || 0) < shares) {
+          alert('代號 ' + code + ' 持有股數不足，無法賣出 ' + shares + ' 股。');
+          return false;
+        }
+        existing.shares = (Number(existing.shares) || 0) - shares;
+        if (existing.shares <= 0) state.holdings = state.holdings.filter(h => h.code !== code);
+
+        const net = amount - fee - tax;
+        state.cash += net;
+        state.cashflow.unshift({
+          id: 'cf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date, type: 'cash', amount: net,
+          desc: '賣出 ETF ' + code + ' ' + shares + ' 股，總金額 ' + fmtMoney(net) + '（手續費 ' + fmtMoney(fee) + '、證交稅 ' + fmtMoney(tax) + '）'
+        });
+        return true;
+      }
+
+      function parseLines(text, mode) {
+        const lines = String(text || '').replace(/[,，]/g, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        return lines.map((line, idx) => {
+          const codeM = line.match(/\b(\d{4,6}[A-Za-z]?)\b/);
+          const sharesM = line.match(/(\d+)\s*股/);
+          const feeM = line.match(/(?:手續費|手續|費)\s*[:：]?\s*(\d+)/);
+          const taxM = line.match(/(?:證交稅|稅)\s*[:：]?\s*(\d+)/);
+          const nums = (line.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+          const code = codeM ? codeM[1].toUpperCase() : '';
+          const shares = sharesM ? Number(sharesM[1]) : (nums[1] || 0);
+          const amount = nums.find(n => n >= 100 && n !== shares) || 0;
+          return {
+            id: mode + '-p-' + idx,
+            code,
+            shares,
+            amount,
+            fee: feeM ? Number(feeM[1]) : 0,
+            tax: taxM ? Number(taxM[1]) : 0,
+            date: todayStr(),
+            category: ['00878', '00919', '00713', '0056'].includes(code) ? 'dividend' : 'market'
+          };
+        }).filter(x => x.code && x.shares > 0);
+      }
+
+      function renderParsedPreview(containerId, items, mode) {
+        const el = document.getElementById(containerId);
+        if (!items.length) {
+          el.innerHTML = '<div class="muted">未解析出有效紀錄，請檢查格式（例如：00919 1000股 28920 手續費20）。</div>';
+          return;
+        }
+        const first = items[0];
+        if (mode === 'buy') {
+          document.getElementById('buyCode').value = first.code;
+          document.getElementById('buyShares').value = first.shares;
+          document.getElementById('buyAmount').value = first.amount;
+          document.getElementById('buyFee').value = first.fee || 0;
+          document.getElementById('buyCategory').value = first.category;
+        } else {
+          document.getElementById('sellCode').value = first.code;
+          document.getElementById('sellShares').value = first.shares;
+          document.getElementById('sellAmount').value = first.amount;
+          document.getElementById('sellFee').value = first.fee || 0;
+          document.getElementById('sellTax').value = first.tax || 0;
+        }
+
+        el.innerHTML = items.map((it, i) => `
+          <div class="parsed-row" data-idx="${i}">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">第 ${i + 1} 筆：${it.code} ／ ${it.shares} 股 ／ 金額 $${it.amount}</div>
+            <div class="form-grid" style="margin-bottom:0;">
+              <div class="field"><label>代號</label><input class="p-code" value="${it.code}" /></div>
+              <div class="field"><label>股數</label><input class="p-shares" type="number" value="${it.shares}" /></div>
+              <div class="field"><label>金額</label><input class="p-amount" type="number" value="${it.amount}" /></div>
+              <div class="field"><label>手續費</label><input class="p-fee" type="number" value="${it.fee || 0}" /></div>
+              ${mode === 'sell'
+                ? `<div class="field"><label>證交稅</label><input class="p-tax" type="number" value="${it.tax || 0}" /></div>`
+                : `<div class="field"><label>種類</label><select class="p-cat"><option value="dividend" ${it.category === 'dividend' ? 'selected' : ''}>配息型</option><option value="market" ${it.category === 'market' ? 'selected' : ''}>市值型</option></select></div>`
+              }
+            </div>
+          </div>
+        `).join('') + `<button id="applyParsed_${mode}" class="btn btn-primary btn-sm" type="button">全部套用並儲存</button>`;
+
+        document.getElementById('applyParsed_' + mode).onclick = () => {
+          const rows = Array.from(el.querySelectorAll('.parsed-row'));
+          let okCount = 0;
+          rows.forEach(r => {
+            const ok = mode === 'buy'
+              ? applyBuyRecord({
+                  code: r.querySelector('.p-code').value,
+                  shares: r.querySelector('.p-shares').value,
+                  amount: r.querySelector('.p-amount').value,
+                  fee: r.querySelector('.p-fee').value,
+                  category: r.querySelector('.p-cat').value,
+                  date: document.getElementById('buyDate').value || todayStr()
+                })
+              : applySellRecord({
+                  code: r.querySelector('.p-code').value,
+                  shares: r.querySelector('.p-shares').value,
+                  amount: r.querySelector('.p-amount').value,
+                  fee: r.querySelector('.p-fee').value,
+                  tax: r.querySelector('.p-tax').value,
+                  date: document.getElementById('sellDate').value || todayStr()
+                });
+            if (ok) okCount++;
+          });
+          if (okCount > 0) {
+            el.innerHTML = '';
+            saveState();
+            showToast(mode === 'buy' ? '新增持股資料成功' : '賣出持股資料成功');
+          }
+        };
+      }
+
+      function deleteCashflowItem(id) {
+        const idx = state.cashflow.findIndex(item => item.id === id);
+        if (idx === -1) return;
+        const target = state.cashflow[idx];
+        const amt = Number(target.amount) || 0;
+        if (!confirm('確定要刪除這筆紀錄嗎？\n' + (target.desc || ''))) return;
+        const revert = confirm('是否同時將此筆金額（' + fmtSignedMoney(amt) + '）回沖至流動資金餘額？');
+        state.cashflow.splice(idx, 1);
+        if (revert) state.cash -= amt;
+        saveState();
+        showToast('已刪除紀錄');
+      }
+
+      function renderCashflowAndFilter() {
+        const start = document.getElementById('filterStartDate').value || (nowYear + '-01-01');
+        const end = document.getElementById('filterEndDate').value || (nowYear + '-12-31');
+        const type = document.getElementById('filterType').value || 'all';
+
+        const filtered = state.cashflow.filter(item => {
+          const d = item.date || '';
+          return (!start || d >= start) && (!end || d <= end) && (type === 'all' || item.type === type);
+        });
+
+        let income = 0, expense = 0, net = 0;
+        filtered.forEach(item => {
+          const amt = Number(item.amount) || 0;
+          net += amt;
+          if (amt > 0) income += amt;
+          else if (amt < 0) expense += Math.abs(amt);
+        });
+
+        document.getElementById('sumCount').textContent = filtered.length + ' 筆';
+        document.getElementById('sumIncome').textContent = '+' + fmtMoney(income);
+        document.getElementById('sumExpense').textContent = '-' + fmtMoney(expense);
+        document.getElementById('sumNet').textContent = fmtSignedMoney(net);
+
+        const listEl = document.getElementById('cashflowList');
+        listEl.innerHTML = filtered.length ? filtered.map(item => {
+          const amt = Number(item.amount) || 0;
+          const badge = item.type === 'dividend'
+            ? '<span class="badge badge-dividend">配息</span>'
+            : '<span class="badge badge-market">資金</span>';
+          return `
+            <div class="ledger-item">
+              <div class="ledger-main">
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:2px;">${item.date || ''} ${badge}</div>
+                <div style="font-size:14px;word-break:break-word;">${item.desc || ''}</div>
+              </div>
+              <div class="ledger-right">
+                <div class="ledger-amt ${amt >= 0 ? 'down' : 'up'}">${fmtSignedMoney(amt)}</div>
+                <button class="btn btn-sm btn-danger-soft del-cf" data-id="${item.id}" type="button">刪除</button>
+              </div>
+            </div>
+          `;
+        }).join('') : '<div class="muted">目前篩選條件下沒有流水帳紀錄。</div>';
+
+        listEl.querySelectorAll('.del-cf').forEach(btn => {
+          btn.addEventListener('click', () => deleteCashflowItem(btn.dataset.id));
+        });
+      }
+
+      function renderBackupTab() {
+        const input = document.getElementById('gasUrlInput');
+        if (document.activeElement !== input) input.value = state.gasUrl || '';
+        const bindEl = document.getElementById('quickBindLinkInput');
+        bindEl.value = state.gasUrl ? (window.location.href.split('#')[0] + '#gsync=' + encodeURIComponent(state.gasUrl)) : '';
+      }
+
+      function renderAll() {
+        renderHoldingsSummary();
+        renderCashflowAndFilter();
+        renderBackupTab();
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName));
+      }
+
+      function initEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        document.getElementById('syncStatusBtn').addEventListener('click', () => state.gasUrl ? pullFromCloud(false) : switchTab('backup'));
+        document.getElementById('refreshQuotesBtn').addEventListener('click', () => updateQuotesAndDividends(false));
+
+        document.getElementById('buyDate').value = todayStr();
+        document.getElementById('toggleBuyBtn').addEventListener('click', () => {
+          document.getElementById('buyPanel').classList.toggle('hidden');
+          document.getElementById('sellPanel').classList.add('hidden');
+        });
+        document.getElementById('cancelBuyBtn').addEventListener('click', () => document.getElementById('buyPanel').classList.add('hidden'));
+        document.getElementById('submitBuyBtn').addEventListener('click', () => {
+          const ok = applyBuyRecord({
+            code: document.getElementById('buyCode').value,
+            shares: document.getElementById('buyShares').value,
+            amount: document.getElementById('buyAmount').value,
+            fee: document.getElementById('buyFee').value,
+            date: document.getElementById('buyDate').value || todayStr(),
+            category: document.getElementById('buyCategory').value
+          });
+          if (!ok) return alert('請填寫正確的股票代號、股數與金額。');
+          document.getElementById('buyCode').value = '';
+          document.getElementById('buyShares').value = '';
+          document.getElementById('buyAmount').value = '';
+          document.getElementById('buyFee').value = '0';
+          saveState();
+          showToast('新增持股資料成功');
+        });
+
+        document.getElementById('buySampleParseBtn').addEventListener('click', () => {
+          const sample = '00919 1000股 28920 手續費20\n00713 500股 30000 手續費20';
+          document.getElementById('buyOcrText').value = sample;
+          renderParsedPreview('buyParsedList', parseLines(sample, 'buy'), 'buy');
+        });
+        document.getElementById('parseBuyBtn').addEventListener('click', () => {
+          renderParsedPreview('buyParsedList', parseLines(document.getElementById('buyOcrText').value, 'buy'), 'buy');
+        });
+
+        document.getElementById('sellDate').value = todayStr();
+        document.getElementById('toggleSellBtn').addEventListener('click', () => {
+          document.getElementById('sellPanel').classList.toggle('hidden');
+          document.getElementById('buyPanel').classList.add('hidden');
+        });
+        document.getElementById('cancelSellBtn').addEventListener('click', () => document.getElementById('sellPanel').classList.add('hidden'));
+        document.getElementById('submitSellBtn').addEventListener('click', () => {
+          const ok = applySellRecord({
+            code: document.getElementById('sellCode').value,
+            shares: document.getElementById('sellShares').value,
+            amount: document.getElementById('sellAmount').value,
+            fee: document.getElementById('sellFee').value,
+            tax: document.getElementById('sellTax').value,
+            date: document.getElementById('sellDate').value || todayStr()
+          });
+          if (!ok) return;
+          document.getElementById('sellCode').value = '';
+          document.getElementById('sellShares').value = '';
+          document.getElementById('sellAmount').value = '';
+          document.getElementById('sellFee').value = '0';
+          document.getElementById('sellTax').value = '0';
+          saveState();
+          showToast('賣出持股資料成功');
+        });
+
+        document.getElementById('sellSampleParseBtn').addEventListener('click', () => {
+          const sample = '00912 400股 11292 手續費20 稅11\n009816 1000股 14210 手續費20 稅14';
+          document.getElementById('sellOcrText').value = sample;
+          renderParsedPreview('sellParsedList', parseLines(sample, 'sell'), 'sell');
+        });
+        document.getElementById('parseSellBtn').addEventListener('click', () => {
+          renderParsedPreview('sellParsedList', parseLines(document.getElementById('sellOcrText').value, 'sell'), 'sell');
+        });
+
+        document.getElementById('cashDate').value = todayStr();
+        document.getElementById('toggleCashPanelBtn').addEventListener('click', () => {
+          document.getElementById('cashPanel').classList.toggle('hidden');
+          document.getElementById('divPanel').classList.add('hidden');
+        });
+        document.getElementById('cancelCashBtn').addEventListener('click', () => document.getElementById('cashPanel').classList.add('hidden'));
+        document.getElementById('submitCashBtn').addEventListener('click', () => {
+          const rawAmt = Number(document.getElementById('cashAmount').value) || 0;
+          if (rawAmt <= 0) return alert('請輸入大於 0 的金額。');
+          const dir = document.getElementById('cashDirection').value;
+          const signed = dir === 'in' ? rawAmt : -rawAmt;
+          state.cash += signed;
+          state.cashflow.unshift({
+            id: 'cf-' + Date.now(),
+            date: document.getElementById('cashDate').value || todayStr(),
+            type: 'cash', amount: signed,
+            desc: document.getElementById('cashDesc').value.trim() || (dir === 'in' ? '存入流動資金' : '扣除流動資金')
+          });
+          document.getElementById('cashAmount').value = '';
+          document.getElementById('cashDesc').value = '';
+          saveState();
+          showToast('儲存資金紀錄成功');
+        });
+
+        document.getElementById('divDate').value = todayStr();
+        document.getElementById('toggleDivPanelBtn').addEventListener('click', () => {
+          document.getElementById('divPanel').classList.toggle('hidden');
+          document.getElementById('cashPanel').classList.add('hidden');
+          syncDivSharesFromSelect();
+        });
+        document.getElementById('cancelDivBtn').addEventListener('click', () => document.getElementById('divPanel').classList.add('hidden'));
+        document.getElementById('divCode').addEventListener('change', syncDivSharesFromSelect);
+        ['divShares', 'divPerShare', 'divFee'].forEach(id => document.getElementById(id).addEventListener('input', updateDivPreview));
+        document.getElementById('submitDivBtn').addEventListener('click', () => {
+          const code = document.getElementById('divCode').value;
+          const shares = Number(document.getElementById('divShares').value) || 0;
+          const perShare = Number(document.getElementById('divPerShare').value) || 0;
+          const fee = Number(document.getElementById('divFee').value) || 0;
+          const total = Math.floor(shares * perShare) - fee;
+          if (!code || shares <= 0 || total <= 0) return alert('請確認持有股數、每股股息與配息總金額。');
+          state.cash += total;
+          state.cashflow.unshift({
+            id: 'div-' + Date.now(),
+            date: document.getElementById('divDate').value || todayStr(),
+            type: 'dividend', amount: total,
+            desc: code + ' 配息（' + shares + '股 × $' + perShare + (fee > 0 ? ' - 扣款$' + fee : '') + '，總金額 ' + fmtMoney(total) + '）'
+          });
+          document.getElementById('divPerShare').value = '';
+          document.getElementById('divFee').value = '0';
+          updateDivPreview();
+          saveState();
+          showToast('新增配息記錄成功');
+        });
+
+        document.getElementById('filterStartDate').value = nowYear + '-01-01';
+        document.getElementById('filterEndDate').value = nowYear + '-12-31';
+        ['filterStartDate', 'filterEndDate', 'filterType'].forEach(id => document.getElementById(id).addEventListener('change', renderCashflowAndFilter));
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'etf-backup-' + todayStr() + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const incoming = JSON.parse(ev.target.result);
+              if (!confirm('匯入備份將會覆蓋目前的本機資料，確定要匯入嗎？')) return;
+              state = {
+                ...state,
+                cash: typeof incoming.cash === 'number' ? incoming.cash : state.cash,
+                holdings: Array.isArray(incoming.holdings) ? incoming.holdings : state.holdings,
+                cashflow: Array.isArray(incoming.cashflow) ? incoming.cashflow : state.cashflow,
+                updatedAt: new Date().toISOString()
+              };
+              saveState();
+              showToast('已成功匯入備份資料');
+            } catch (err) {
+              alert('JSON 檔案格式無效，無法匯入。');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
+          state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+          saveState({ skipPush: true });
+          if (state.gasUrl) pullFromCloud(true).then(pushToCloud);
+          else setSyncStatus('', '本機模式');
+          showToast('已儲存同步網址');
+        });
+
+        document.getElementById('pullNowBtn').addEventListener('click', () => pullFromCloud(false));
+        document.getElementById('pushNowBtn').addEventListener('click', pushToCloud);
+
+        document.getElementById('copyBindLinkBtn').addEventListener('click', () => {
+          const val = document.getElementById('quickBindLinkInput').value;
+          if (!val) return alert('請先儲存同步網址。');
+          navigator.clipboard?.writeText(val).then(() => showToast('已複製快速綁定連結')).catch(() => prompt('請手動複製連結：', val));
+        });
+      }
+
+      if (window.location.hash && window.location.hash.indexOf('#gsync=') === 0) {
+        try {
+          const decoded = decodeURIComponent(window.location.hash.slice(7));
+          if (decoded.startsWith('http')) {
+            state.gasUrl = decoded;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        } catch (err) {}
+      }
+
+      initEvents();
+      renderAll();
+      if (state.gasUrl) pullFromCloud(true).then(() => updateQuotesAndDividends(true));
+      else setSyncStatus('', '本機模式');
+    })();
+  </script>
+</body>
+</html>
