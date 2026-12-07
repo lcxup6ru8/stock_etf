@@ -639,6 +639,50 @@
         document.getElementById('divTotalPreview').value = fmtMoney(Math.floor(shares * perShare) - fee);
       }
 
+      function resetBuyForm() {
+        document.getElementById('buyCode').value = '';
+        document.getElementById('buyShares').value = '';
+        document.getElementById('buyAmount').value = '';
+        document.getElementById('buyFee').value = '0';
+        document.getElementById('buyDate').value = todayStr();
+        document.getElementById('buyCategory').value = 'dividend';
+        document.getElementById('buyOcrText').value = '';
+        document.getElementById('buyParsedList').innerHTML = '';
+        document.getElementById('buyOcrStatus').classList.add('hidden');
+        document.getElementById('buyOcrStatus').textContent = '';
+        var fileInput = document.getElementById('buyScreenshotInput');
+        if (fileInput) fileInput.value = '';
+      }
+
+      function resetSellForm() {
+        document.getElementById('sellCode').value = '';
+        document.getElementById('sellShares').value = '';
+        document.getElementById('sellAmount').value = '';
+        document.getElementById('sellFee').value = '0';
+        document.getElementById('sellTax').value = '0';
+        document.getElementById('sellDate').value = todayStr();
+        document.getElementById('sellOcrText').value = '';
+        document.getElementById('sellParsedList').innerHTML = '';
+        document.getElementById('sellOcrStatus').classList.add('hidden');
+        document.getElementById('sellOcrStatus').textContent = '';
+        var fileInput = document.getElementById('sellScreenshotInput');
+        if (fileInput) fileInput.value = '';
+      }
+
+      function resetCashForm() {
+        document.getElementById('cashDate').value = todayStr();
+        document.getElementById('cashDirection').value = 'in';
+        document.getElementById('cashAmount').value = '';
+        document.getElementById('cashDesc').value = '';
+      }
+
+      function resetDivForm() {
+        document.getElementById('divDate').value = todayStr();
+        document.getElementById('divPerShare').value = '';
+        document.getElementById('divFee').value = '0';
+        syncDivSharesFromSelect();
+      }
+
       function renderHoldingsSummary() {
         var totalMarket = 0, totalCost = 0, marketCat = 0, dividendCat = 0;
         state.holdings.forEach(function (h) {
@@ -807,7 +851,7 @@
               fee: fee,
               tax: tax,
               date: lineDate,
-              category: ['00878', '00919', '00713', '0056'].indexOf(code) >= 0 ? 'dividend' : 'market'
+              category: ['00878', '00919', '00713', '0056', '00929', '00940'].indexOf(code) >= 0 ? 'dividend' : 'market'
             });
           }
         });
@@ -879,9 +923,8 @@
             if (ok) okCount++;
           });
           if (okCount > 0) {
-            el.innerHTML = '';
-            document.getElementById(mode === 'buy' ? 'buyOcrText' : 'sellOcrText').value = '';
-            document.getElementById(mode === 'buy' ? 'buyOcrStatus' : 'sellOcrStatus').classList.add('hidden');
+            if (mode === 'buy') resetBuyForm();
+            else resetSellForm();
             saveState();
             showToast(mode === 'buy' ? '新增持股資料成功' : '賣出持股資料成功');
           }
@@ -1018,7 +1061,10 @@
           document.getElementById('buyPanel').classList.toggle('hidden');
           document.getElementById('sellPanel').classList.add('hidden');
         });
-        document.getElementById('cancelBuyBtn').addEventListener('click', function () { document.getElementById('buyPanel').classList.add('hidden'); });
+        document.getElementById('cancelBuyBtn').addEventListener('click', function () {
+          resetBuyForm();
+          document.getElementById('buyPanel').classList.add('hidden');
+        });
         document.getElementById('submitBuyBtn').addEventListener('click', function () {
           var ok = applyBuyRecord({
             code: document.getElementById('buyCode').value,
@@ -1029,13 +1075,7 @@
             category: document.getElementById('buyCategory').value
           });
           if (!ok) return alert('請填寫正確的股票代號、股數與金額。');
-          document.getElementById('buyCode').value = '';
-          document.getElementById('buyShares').value = '';
-          document.getElementById('buyAmount').value = '';
-          document.getElementById('buyFee').value = '0';
-          document.getElementById('buyParsedList').innerHTML = '';
-          document.getElementById('buyOcrText').value = '';
-          document.getElementById('buyOcrStatus').classList.add('hidden');
+          resetBuyForm();
           saveState();
           showToast('新增持股資料成功');
         });
@@ -1060,7 +1100,10 @@
           document.getElementById('sellPanel').classList.toggle('hidden');
           document.getElementById('buyPanel').classList.add('hidden');
         });
-        document.getElementById('cancelSellBtn').addEventListener('click', function () { document.getElementById('sellPanel').classList.add('hidden'); });
+        document.getElementById('cancelSellBtn').addEventListener('click', function () {
+          resetSellForm();
+          document.getElementById('sellPanel').classList.add('hidden');
+        });
         document.getElementById('submitSellBtn').addEventListener('click', function () {
           var ok = applySellRecord({
             code: document.getElementById('sellCode').value,
@@ -1071,14 +1114,7 @@
             date: document.getElementById('sellDate').value || todayStr()
           });
           if (!ok) return;
-          document.getElementById('sellCode').value = '';
-          document.getElementById('sellShares').value = '';
-          document.getElementById('sellAmount').value = '';
-          document.getElementById('sellFee').value = '0';
-          document.getElementById('sellTax').value = '0';
-          document.getElementById('sellParsedList').innerHTML = '';
-          document.getElementById('sellOcrText').value = '';
-          document.getElementById('sellOcrStatus').classList.add('hidden');
+          resetSellForm();
           saveState();
           showToast('賣出持股資料成功');
         });
@@ -1103,7 +1139,10 @@
           document.getElementById('cashPanel').classList.toggle('hidden');
           document.getElementById('divPanel').classList.add('hidden');
         });
-        document.getElementById('cancelCashBtn').addEventListener('click', function () { document.getElementById('cashPanel').classList.add('hidden'); });
+        document.getElementById('cancelCashBtn').addEventListener('click', function () {
+          resetCashForm();
+          document.getElementById('cashPanel').classList.add('hidden');
+        });
         document.getElementById('submitCashBtn').addEventListener('click', function () {
           var rawAmt = Number(document.getElementById('cashAmount').value) || 0;
           if (rawAmt <= 0) return alert('請輸入大於 0 的金額。');
@@ -1116,8 +1155,7 @@
             type: 'cash', amount: signed,
             desc: document.getElementById('cashDesc').value.trim() || (dir === 'in' ? '存入流動資金' : '扣除流動資金')
           });
-          document.getElementById('cashAmount').value = '';
-          document.getElementById('cashDesc').value = '';
+          resetCashForm();
           saveState();
           showToast('儲存資金紀錄成功');
         });
@@ -1128,7 +1166,10 @@
           document.getElementById('cashPanel').classList.add('hidden');
           syncDivSharesFromSelect();
         });
-        document.getElementById('cancelDivBtn').addEventListener('click', function () { document.getElementById('divPanel').classList.add('hidden'); });
+        document.getElementById('cancelDivBtn').addEventListener('click', function () {
+          resetDivForm();
+          document.getElementById('divPanel').classList.add('hidden');
+        });
         document.getElementById('divCode').addEventListener('change', syncDivSharesFromSelect);
         ['divShares', 'divPerShare', 'divFee'].forEach(function (id) {
           document.getElementById(id).addEventListener('input', updateDivPreview);
@@ -1147,9 +1188,7 @@
             type: 'dividend', amount: total,
             desc: code + ' 配息（' + shares + '股 × $' + perShare + (fee > 0 ? ' - 扣款$' + fee : '') + '，總金額 ' + fmtMoney(total) + '）'
           });
-          document.getElementById('divPerShare').value = '';
-          document.getElementById('divFee').value = '0';
-          updateDivPreview();
+          resetDivForm();
           saveState();
           showToast('新增配息記錄成功');
         });
