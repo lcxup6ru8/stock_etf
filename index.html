@@ -116,7 +116,7 @@
       border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px;
     }
 
-    textarea { min-height: 92px; resize: vertical; }
+    textarea { min-height: 96px; resize: vertical; }
     .holding-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .holding-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: var(--surface); }
     .holding-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -226,9 +226,9 @@
         <div id="buyPanel" class="form-panel hidden">
           <h3 style="margin:0 0 10px;font-size:15px;">新增持股（買入，扣除金額＋手續費）</h3>
           <div class="form-grid">
-            <div class="field"><label for="buyCode">股票代號</label><input id="buyCode" type="text" placeholder="例如 00919" /></div>
-            <div class="field"><label for="buyShares">股數</label><input id="buyShares" type="number" step="1" min="1" placeholder="例如 50" /></div>
-            <div class="field"><label for="buyAmount">價金／成交金額（元）</label><input id="buyAmount" type="number" step="1" min="0" placeholder="例如 1360" /></div>
+            <div class="field"><label for="buyCode">股票代號</label><input id="buyCode" type="text" placeholder="例如 00878" /></div>
+            <div class="field"><label for="buyShares">股數</label><input id="buyShares" type="number" step="1" min="1" placeholder="例如 100" /></div>
+            <div class="field"><label for="buyAmount">價金／成交金額（元）</label><input id="buyAmount" type="number" step="1" min="0" placeholder="例如 2825" /></div>
             <div class="field"><label for="buyFee">手續費（元）</label><input id="buyFee" type="number" step="1" min="0" value="0" /></div>
             <div class="field"><label for="buyDate">委託／成交日期</label><input id="buyDate" type="date" /></div>
             <div class="field">
@@ -241,7 +241,7 @@
           </div>
 
           <div style="border-top:1px dashed var(--border);padding-top:10px;margin-bottom:10px;">
-            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">截圖辨識與多筆成交明細解析帶入</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">截圖辨識與多筆成交明細解析（同時支援元大證券與一般券商表格）</div>
             <div class="action-row" style="margin-bottom:8px;">
               <label class="btn btn-sm btn-primary" for="buyScreenshotInput">📷 上傳截圖並自動帶入</label>
               <input id="buyScreenshotInput" type="file" accept="image/*" class="hidden" />
@@ -249,7 +249,7 @@
               <button id="parseBuyBtn" class="btn btn-sm" type="button">重新解析並帶入</button>
             </div>
             <div id="buyOcrStatus" class="ocr-status hidden"></div>
-            <textarea id="buyOcrText" placeholder="可貼上或辨識券商成交明細，例如：&#10;115/12/07 群益台灣精選高息 00919 50 27.21 現買 1,360 1&#10;115/12/04 元大台灣高息低波 00713 100 59.65 現買 5,965 3"></textarea>
+            <textarea id="buyOcrText" placeholder="支援元大展開明細或橫向表格，例如：&#10;2026/ 國泰永續高股息 28.25 -2,827&#10;12/09 盤中零股買進 100 --&#10;價金：2,825 手續費：2"></textarea>
             <div id="buyParsedList" style="margin-top:8px;"></div>
           </div>
 
@@ -263,7 +263,7 @@
           <h3 style="margin:0 0 10px;font-size:15px;">賣出持股（減項，淨入帳加回流動資金）</h3>
           <div class="form-grid">
             <div class="field"><label for="sellCode">股票代號</label><input id="sellCode" list="ownedCodesList" type="text" placeholder="選擇或輸入代號" /><datalist id="ownedCodesList"></datalist></div>
-            <div class="field"><label for="sellShares">賣出股數</label><input id="sellShares" type="number" step="1" min="1" placeholder="例如 50" /></div>
+            <div class="field"><label for="sellShares">賣出股數</label><input id="sellShares" type="number" step="1" min="1" placeholder="例如 100" /></div>
             <div class="field"><label for="sellAmount">價金／成交金額（元）</label><input id="sellAmount" type="number" step="1" min="0" placeholder="例如 14500" /></div>
             <div class="field"><label for="sellFee">手續費（元）</label><input id="sellFee" type="number" step="1" min="0" value="0" /></div>
             <div class="field"><label for="sellTax">交易稅／證交稅（元）</label><input id="sellTax" type="number" step="1" min="0" value="0" /></div>
@@ -271,7 +271,7 @@
           </div>
 
           <div style="border-top:1px dashed var(--border);padding-top:10px;margin-bottom:10px;">
-            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">截圖辨識與多筆賣出解析帶入</div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:6px;">截圖辨識與多筆賣出解析（同時支援元大證券與一般券商表格）</div>
             <div class="action-row" style="margin-bottom:8px;">
               <label class="btn btn-sm btn-primary" for="sellScreenshotInput">📷 上傳截圖並自動帶入</label>
               <input id="sellScreenshotInput" type="file" accept="image/*" class="hidden" />
@@ -279,7 +279,7 @@
               <button id="parseSellBtn" class="btn btn-sm" type="button">重新解析並帶入</button>
             </div>
             <div id="sellOcrStatus" class="ocr-status hidden"></div>
-            <textarea id="sellOcrText" placeholder="可貼上或辨識券商賣出明細，例如：&#10;115/12/07 中信臺灣智慧50 00912 400 28.23 現賣 11,292 20 11"></textarea>
+            <textarea id="sellOcrText" placeholder="支援元大展開明細或橫向表格，例如：&#10;115/12/07 中信臺灣智慧50 00912 400 28.23 現賣 11,292 20 11"></textarea>
             <div id="sellParsedList" style="margin-top:8px;"></div>
           </div>
 
@@ -381,207 +381,7 @@
           <label for="gasUrlInput">Google Apps Script 網頁應用程式網址（/exec）</label>
           <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/....../exec" />
         </div>
-        <div class="action-row">
-          <button id="saveGasUrlBtn" class="btn btn-primary" type="button">儲存同步網址</button>
-          <button id="pullNowBtn" class="btn" type="button">立即從雲端拉取</button>
-          <button id="pushNowBtn" class="btn" type="button">立即推送到雲端</button>
-        </div>
-        <div class="field" style="margin-top:10px;">
-          <label for="quickBindLinkInput">其他裝置快速綁定連結</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="quickBindLinkInput" type="text" readonly placeholder="儲存同步網址後產生" style="flex:1;min-width:180px;" />
-            <button id="copyBindLinkBtn" class="btn btn-sm" type="button">複製綁定連結</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
-
-  <script>
-    window.addEventListener('error', function (ev) {
-      var box = document.getElementById('runtimeErrorBox');
-      if (box) {
-        box.textContent = '頁面腳本錯誤：' + (ev.message || '未知錯誤') + '（第 ' + (ev.lineno || '?') + ' 行）';
-        box.classList.remove('hidden');
-      }
-    });
-
-    (function () {
-      var STORAGE_KEY = 'ETF_MANAGER_STATE_V2';
-      var nowYear = new Date().getFullYear();
-
-      var KNOWN_ETF_LIST = [
-        { code: '00878', name: '國泰永續高股息', category: 'dividend' },
-        { code: '00919', name: '群益台灣精選高息', category: 'dividend' },
-        { code: '00713', name: '元大台灣高息低波', category: 'dividend' },
-        { code: '0050',  name: '元大台灣50', category: 'market' },
-        { code: '009816', name: '凱基台灣TOP50', category: 'market' },
-        { code: '00912', name: '中信臺灣智慧50', category: 'market' },
-        { code: '00981A', name: '主動統一台股增長', category: 'market' },
-        { code: '00990A', name: '主動元大AI新經濟', category: 'market' },
-        { code: '00985A', name: '主動野村台灣50', category: 'market' }
-      ];
-
-      var DEFAULT_HOLDINGS = [
-        { code: '00878', name: '國泰永續高股息', category: 'dividend', shares: 3850, avgCost: 7.60, price: 29.84, exDividendDate: '', paymentDate: '2026/12/11', nextPaymentDate: '2026/12/11', lastDividendPerShare: 1.25, nextDividendMonth: '2027/02（預計發放 03 月）', noDividend: false },
-        { code: '00919', name: '群益台灣精選高息', category: 'dividend', shares: 600, avgCost: 29.44, price: 28.92, exDividendDate: '2026/12/16', paymentDate: '2027/01/13', nextPaymentDate: '2027/01/13', lastDividendPerShare: 1.25, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00713', name: '元大台灣高息低波', category: 'dividend', shares: 200, avgCost: 65.61, price: 60.00, exDividendDate: '2026/12/21', paymentDate: '2027/01/11', nextPaymentDate: '2027/01/11', lastDividendPerShare: 1.25, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '0050', name: '元大台灣50', category: 'market', shares: 2250, avgCost: 88.71, price: 96.90, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '009816', name: '凱基台灣TOP50', category: 'market', shares: 1000, avgCost: 10.79, price: 14.21, exDividendDate: '', paymentDate: '', nextPaymentDate: '', lastDividendPerShare: 0, nextDividendMonth: '無股息', noDividend: true },
-        { code: '00912', name: '中信臺灣智慧50', category: 'market', shares: 400, avgCost: 31.05, price: 28.23, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false },
-        { code: '00981A', name: '主動統一台股增長', category: 'market', shares: 2100, avgCost: 27.91, price: 23.05, exDividendDate: '2026/12/16', paymentDate: '2027/01/11', nextPaymentDate: '2027/01/11', lastDividendPerShare: 0.47, nextDividendMonth: '2026/12（預計發放 01 月）', noDividend: false },
-        { code: '00990A', name: '主動元大AI新經濟', category: 'market', shares: 3000, avgCost: 11.31, price: 12.43, exDividendDate: '', paymentDate: '', nextPaymentDate: '', lastDividendPerShare: 0, nextDividendMonth: '無股息', noDividend: true },
-        { code: '00985A', name: '主動野村台灣50', category: 'market', shares: 1000, avgCost: 14.14, price: 18.00, exDividendDate: '', paymentDate: '', nextPaymentDate: '待定', lastDividendPerShare: 0, nextDividendMonth: '2027/01（預計發放 02 月）', noDividend: false }
-      ];
-
-      var ocrScriptPromise = null;
-      function ensureTesseractLoaded() {
-        if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
-          return Promise.resolve(window.Tesseract);
-        }
-        if (ocrScriptPromise) return ocrScriptPromise;
-        ocrScriptPromise = new Promise(function (resolve, reject) {
-          var s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-          s.async = true;
-          s.onload = function () {
-            if (window.Tesseract) resolve(window.Tesseract);
-            else reject(new Error('OCR 模組初始化失敗'));
-          };
-          s.onerror = function () {
-            ocrScriptPromise = null;
-            reject(new Error('無法載入 OCR 辨識套件'));
-          };
-          document.head.appendChild(s);
-        });
-        return ocrScriptPromise;
-      }
-
-      var toastTimer = null;
-      function showToast(msg) {
-        var el = document.getElementById('toastBanner');
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3200);
-      }
-
-      function todayStr() {
-        var d = new Date();
-        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      }
-
-      function parseAnyDateToIso(str) {
-        var m = String(str || '').match(/(?:(\d{2,3})[\/\-](\d{1,2})[\/\-](\d{1,2})|(20\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2}))/);
-        if (!m) return null;
-        if (m[1]) {
-          var adYear = Number(m[1]) + 1911;
-          return adYear + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
-        }
-        return m[4] + '-' + String(m[5]).padStart(2, '0') + '-' + String(m[6]).padStart(2, '0');
-      }
-
-      function createDefaultState() {
-        return {
-          cash: 200000,
-          holdings: DEFAULT_HOLDINGS.map(function (x) { return Object.assign({}, x); }),
-          cashflow: [{ id: 'init-1', date: todayStr(), type: 'cash', amount: 200000, desc: '初始流動資金' }],
-          gasUrl: '',
-          updatedAt: new Date().toISOString()
-        };
-      }
-
-      function loadState() {
-        try {
-          var raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createDefaultState();
-          var parsed = JSON.parse(raw);
-          return {
-            cash: typeof parsed.cash === 'number' ? parsed.cash : 200000,
-            holdings: Array.isArray(parsed.holdings) && parsed.holdings.length ? parsed.holdings : DEFAULT_HOLDINGS.map(function (x) { return Object.assign({}, x); }),
-            cashflow: Array.isArray(parsed.cashflow) ? parsed.cashflow : [],
-            gasUrl: typeof parsed.gasUrl === 'string' ? parsed.gasUrl : '',
-            updatedAt: parsed.updatedAt || new Date().toISOString()
-          };
-        } catch (err) {
-          return createDefaultState();
-        }
-      }
-
-      var state = loadState();
-      var pushTimer = null;
-
-      function saveState(options) {
-        options = options || {};
-        state.updatedAt = new Date().toISOString();
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
-        renderAll();
-        if (!options.skipPush && state.gasUrl) schedulePushToCloud();
-      }
-
-      function fmtMoney(n) {
-        var num = Math.round(Number(n) || 0);
-        return (num < 0 ? '-' : '') + '$' + Math.abs(num).toLocaleString('zh-Hant-TW');
-      }
-
-      function fmtSignedMoney(n) {
-        var num = Math.round(Number(n) || 0);
-        if (num > 0) return '+$' + num.toLocaleString('zh-Hant-TW');
-        if (num < 0) return '-$' + Math.abs(num).toLocaleString('zh-Hant-TW');
-        return '$0';
-      }
-
-      function setSyncStatus(mode, text) {
-        var btn = document.getElementById('syncStatusBtn');
-        var txt = document.getElementById('syncStatusText');
-        if (btn) btn.className = 'sync-pill ' + mode;
-        if (txt) txt.textContent = text;
-      }
-
-      function schedulePushToCloud() {
-        if (!state.gasUrl) return;
-        clearTimeout(pushTimer);
-        setSyncStatus('syncing', '同步中...');
-        pushTimer = setTimeout(pushToCloud, 700);
-      }
-
-      async function pushToCloud() {
-        if (!state.gasUrl) return;
-        setSyncStatus('syncing', '同步中...');
-        try {
-          await fetch(state.gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ state: state })
-          });
-          var t = new Date();
-          setSyncStatus('synced', '已同步 ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'));
-        } catch (err) {
-          setSyncStatus('offline', '離線待同步');
-        }
-      }
-
-      async function pullFromCloud(silent) {
-        if (!state.gasUrl) {
-          setSyncStatus('', '本機模式');
-          return;
-        }
-        setSyncStatus('syncing', '同步中...');
-        try {
-          var sep = state.gasUrl.indexOf('?') >= 0 ? '&' : '?';
-          var res = await fetch(state.gasUrl + sep + 'action=pull&t=' + Date.now());
-          var data = await res.json();
-          if (data && data.ok && data.state) {
-            var remoteTime = new Date(data.state.updatedAt || 0).getTime();
-            var localTime = new Date(state.updatedAt || 0).getTime();
-            if (remoteTime >= localTime) {
-              state = Object.assign({}, state, {
-                cash: typeof data.state.cash === 'number' ? data.state.cash : state.cash,
-                holdings: Array.isArray(data.state.holdings) ? data.state.holdings : state.holdings,
+        <div clte.holdings) ? data.state.holdings : state.holdings,
                 cashflow: Array.isArray(data.state.cashflow) ? data.state.cashflow : state.cashflow,
                 updatedAt: data.state.updatedAt
               });
